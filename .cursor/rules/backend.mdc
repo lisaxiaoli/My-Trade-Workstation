@@ -1,0 +1,83 @@
+---
+description: 后端 NestJS 开发规范
+globs: ["backend/**/*.ts"]
+alwaysApply: true
+---
+
+# 后端开发规范
+
+## 项目结构原则
+- **分层组织**：按业务领域划分模块，遵循"关注点分离"原则
+- **命名一致**：使用描述性的目录和文件命名，反映用途和内容
+- **模块化**：相关功能放在同一模块，减少跨模块依赖
+- **适当嵌套**：目录层级不超过 3-4 层
+- **资源分类**：区分代码、配置、Prisma schema、测试文件
+- **约定优先**：遵循 NestJS 官方的模块化结构约定
+
+## 目录结构
+backend/src/
+├── modules/ # 业务模块（按领域划分）
+│ └── [模块名]/
+│ ├── dto/ # 请求/响应 DTO
+│ ├── [模块名].controller.ts
+│ ├── [模块名].service.ts
+│ └── [模块名].module.ts
+├── common/ # 跨模块共享
+│ ├── filters/ # 异常过滤器
+│ ├── interceptors/ # 响应拦截器
+│ ├── decorators/ # 自定义装饰器
+│ └── utils/ # 工具函数
+├── prisma/ # Prisma 服务
+│ ├── prisma.service.ts
+│ └── prisma.module.ts
+├── config/ # 配置管理
+├── app.module.ts # 根模块
+└── main.ts # 启动入口
+
+## 分层规则
+- **Controller 层**：只做参数接收和响应返回，禁止写业务逻辑
+- **Service 层**：业务逻辑的唯一归属，保持单一职责
+- **数据访问**：通过 PrismaService（简单 CRUD）或 Repository（复杂逻辑）
+- **跨模块依赖**：通过 Module 的 imports/exports 声明，禁止直接 import 其他模块的 Service
+- **DTO 校验**：每个接口必须有对应 DTO，用 class-validator 装饰器校验
+
+## API 约定
+- Controller 路径用复数、小写、kebab-case：/suppliers、/schedule-events
+- 不需要加 /api 前缀（main.ts 已设全局前缀）
+- CRUD 固定：GET / 、GET /:id、POST /、PUT /:id、DELETE /:id
+- 自定义动作：POST /resource/:id/action
+- 统一响应格式：{ success: boolean, data: T, message?: string }
+- 分页统一 page + pageSize，返回 { items, total, page, pageSize }
+- 排序统一 sortBy + sortOrder（asc/desc）
+- ID 用 string（cuid），日期用 ISO 8601
+- 错误抛 HttpException，由全局过滤器捕获，Service 中不要 try-catch 吞错
+
+## 数据库变更流程
+1. 修改 prisma/schema.prisma
+2. 运行 pnpm prisma db push
+3. 更新对应模块的 DTO（create-xxx.dto.ts、update-xxx.dto.ts）
+4. 更新 Service 中的 create/update 方法
+5. 提醒用户更新前端类型定义（src/types/api.ts）和表单
+
+## 数据库
+- 引擎：MySQL
+- 字符集：utf8mb4
+- 排序规则：utf8mb4_general_ci
+
+## 开发原则
+- **代码简洁**：遵循 KISS 原则，每个方法不超过 300 行，超过则拆分
+- **命名规范**：文件 kebab-case（supplier.service.ts），类 PascalCase（SupplierService），变量/函数 camelCase
+- **注释文档**：复杂业务逻辑添加中文注释，简单代码不需要注释
+- **利用生态**：优先使用 NestJS 生态提供的功能（Guard/Pipe/Interceptor/Filter），避免不必要的自定义实现
+- **架构设计**：考虑代码的可维护性、可扩展性和性能需求
+- **异常处理**：正确处理边缘情况和错误，提供有用的中文错误信息
+- **避免重复**：新建工具函数前先检查 src/common/utils/ 是否已有同类，有则修改不新建
+
+
+## 日志
+- 使用 NestJS 内置 Logger，每个 Service 顶部声明：private readonly logger = new Logger(XxxService.name)
+- 关键操作（create/update/delete）记录操作内容和结果
+- 全局异常过滤器中记录完整错误堆栈
+- 定时任务记录每次执行的开始和结束
+- 日志格式：[模块名] 操作描述 → 结果
+- 不要用 console.log，统一用 Logger

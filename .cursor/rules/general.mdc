@@ -1,0 +1,49 @@
+---
+description: 通用项目约定（包管理器、环境变量、语言）
+globs: ["**/*"]
+alwaysApply: true
+---
+
+# 通用项目约定
+
+## 技术栈
+- 前端：Vite + React 18 + TypeScript + Ant Design 5 + TailwindCSS v4
+- 后端：NestJS 10 + TypeScript + Prisma ORM + MySQL
+- 包管理器：pnpm
+- HTTP 客户端：axios
+- 日期处理：dayjs
+- 状态管理：zustand（按需引入）
+
+## 限制
+- 不要在对话中启动 dev server，需要启动时提醒用户自行执行
+- 不要创建测试文档或测试用例，除非用户明确要求
+- 禁止使用 any，所有变量和函数必须有明确类型
+- 始终使用中文回复用户
+
+## 命令约定
+- 后端启动：cd backend && pnpm start:dev
+- 前端启动：cd frontend && pnpm dev
+- 数据库同步：cd backend && pnpm prisma db push
+- 安装依赖：在对应目录下 pnpm add xxx
+
+## 环境变量
+- 所有可配置值通过 .env 读取，禁止硬编码
+- 后端用 ConfigService.get()，前端用 import.meta.env.VITE_XXX
+- 新增环境变量必须同步更新 .env.example 并写注释
+- 密钥禁止出现在代码中
+
+## 依赖管理
+- 前端依赖装在 frontend/，后端依赖装在 backend/，禁止混装
+- @types/xxx、构建工具装到 devDependencies
+- 安装新依赖前先检查 package.json 是否已有同类库
+
+## 通用开发原则
+- DRY：新建工具函数前先检查已有同类函数，有则修改不新建
+- KISS：单个文件不超过 300 行，超过则拆分
+- 文件命名：kebab-case（api-client.ts），组件命名：PascalCase（SupplierTable.tsx）
+- 注释用中文，复杂逻辑加注释，简单代码不需要
+- 异常处理：正确处理边缘情况和错误，提供有用的错误信息
+
+## git 操作
+- 完成功能后 commit，message 简洁
+- 格式：feat: 新功能 / fix: 修复 / refactor: 重构 / style: 样式 / chore: 杂项

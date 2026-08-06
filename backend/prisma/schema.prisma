@@ -1,0 +1,37 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+/// 标签（按 type 区分所属模块）
+model Tag {
+  id         String      @id @default(cuid())
+  name       String      @db.VarChar(100)
+  /// 所属模块标识，自查清单固定为 checklist
+  type       String      @db.VarChar(50)
+  sort       Int         @default(0)
+  createdAt  DateTime    @default(now())
+  checklists Checklist[]
+
+  @@index([type])
+  @@map("tags")
+}
+
+/// 自查清单条目
+model Checklist {
+  id          String   @id @default(cuid())
+  tagId       String
+  moduleName  String   @db.VarChar(100)
+  fieldName   String   @db.VarChar(100)
+  /// 检查要点列表（字符串数组）
+  checkPoints Json
+  createdAt   DateTime @default(now())
+  tag         Tag      @relation(fields: [tagId], references: [id])
+
+  @@index([tagId])
+  @@map("checklists")
+}
