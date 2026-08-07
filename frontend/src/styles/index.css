@@ -1,1 +1,152 @@
 @import "tailwindcss";
+
+/* 清单单词卡：阴影与悬浮抬起 */
+.checklist-flashcard {
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.04),
+    0 8px 24px -6px rgba(15, 23, 42, 0.14),
+    0 16px 40px -12px rgba(15, 23, 42, 0.1);
+}
+
+.checklist-flashcard:hover {
+  box-shadow:
+    0 2px 4px rgba(15, 23, 42, 0.05),
+    0 14px 32px -8px rgba(15, 23, 42, 0.2),
+    0 28px 56px -16px rgba(15, 23, 42, 0.14);
+}
+
+.checklist-flashcard--expanded {
+  z-index: 1;
+}
+
+/* 月历：今天 — 柔和底色 + 数字胶囊，避免硬描边 */
+.calendar-month-view .ant-picker-cell-today .ant-picker-calendar-date,
+.calendar-month-view .ant-picker-calendar-date-today {
+  border-color: transparent !important;
+  background: rgba(37, 99, 235, 0.05) !important;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1px rgba(37, 99, 235, 0.1);
+}
+
+.calendar-month-view .ant-picker-cell-today .ant-picker-calendar-date-value,
+.calendar-month-view .ant-picker-calendar-date-today .ant-picker-calendar-date-value {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin-inline: 2px;
+  margin-bottom: 4px;
+  border-radius: 999px;
+  background: linear-gradient(145deg, #60a5fa 0%, #2563eb 100%);
+  color: #fff !important;
+  font-weight: 600;
+  font-size: 13px;
+  line-height: 1;
+  box-shadow:
+    0 1px 2px rgba(37, 99, 235, 0.2),
+    0 4px 12px rgba(37, 99, 235, 0.22);
+}
+
+/* 今天且被选中时，保持胶囊主视觉，单元格再略深一点 */
+.calendar-month-view .ant-picker-cell-today.ant-picker-cell-selected .ant-picker-calendar-date {
+  background: rgba(37, 99, 235, 0.08) !important;
+  box-shadow: inset 0 0 0 1px rgba(37, 99, 235, 0.16);
+}
+
+.calendar-month-view .ant-picker-cell-selected:not(.ant-picker-cell-today) .ant-picker-calendar-date {
+  background: #f8fafc;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.06);
+}
+
+/* 月历标题：年份 / 月份下拉看起来像可点击文本 */
+.calendar-month-view .calendar-header-select .ant-select-selector {
+  padding-inline: 4px !important;
+  font-size: 16px !important;
+  font-weight: 600;
+  color: #1e293b;
+}
+
+.calendar-month-view .calendar-header-select .ant-select-selection-item {
+  padding-inline-end: 18px !important;
+}
+
+.calendar-month-view .calendar-header-select:hover .ant-select-selector {
+  background: #f1f5f9;
+  border-radius: 6px;
+}
+
+/* 星期栏居中，不跟随日期角标左对齐 */
+.calendar-month-view .ant-picker-content thead th,
+.calendar-month-view .ant-picker-content thead td {
+  text-align: center !important;
+  padding-inline: 0 !important;
+}
+
+/* 月历去框线，提升呼吸感 */
+.calendar-month-view .ant-picker-panel,
+.calendar-month-view .ant-picker-body,
+.calendar-month-view .ant-picker-content,
+.calendar-month-view .ant-picker-content th,
+.calendar-month-view .ant-picker-content td {
+  border: none !important;
+}
+
+/* 行与行、列与列拉开间距，高亮态不会黏连 */
+.calendar-month-view .ant-picker-content {
+  border-collapse: separate !important;
+  border-spacing: 8px 12px !important;
+}
+
+.calendar-month-view .ant-picker-cell {
+  padding: 0 !important;
+  vertical-align: top;
+}
+
+.calendar-month-view .ant-picker-calendar-date {
+  border: none !important;
+  border-top: none !important;
+  margin: 0;
+  min-height: 100%;
+  border-radius: 12px;
+  padding-block: 4px 8px;
+  padding-inline: 6px;
+}
+
+/* 日期角标与任务条之间留白 */
+.calendar-month-view .ant-picker-calendar-date-value {
+  margin-bottom: 4px;
+}
+
+.calendar-month-view .ant-picker-calendar-date-content {
+  margin-top: 2px;
+  padding-top: 0;
+  clear: both;
+}
+
+.calendar-month-view .calendar-holiday-label {
+  max-width: 100%;
+}
+
+/* 节日悬停：70% 不透明白底 + 箭头同色 */
+.holiday-hover-tooltip .ant-tooltip-arrow::before,
+.holiday-hover-tooltip .ant-tooltip-arrow::after {
+  background: rgba(255, 255, 255, 0.6) !important;
+}
+
+.calendar-month-view .ant-picker-cell-today .ant-picker-calendar-date-content,
+.calendar-month-view .ant-picker-calendar-date-today .ant-picker-calendar-date-content {
+  margin-top: 4px;
+  padding-top: 0;
+}
+
+.calendar-month-view .ant-picker-cell:hover .ant-picker-calendar-date {
+  background: rgba(15, 23, 42, 0.03) !important;
+}
+
+.calendar-month-view .ant-picker-content thead th {
+  color: #94a3b8;
+  font-weight: 500;
+  padding-block: 4px 2px !important;
+}

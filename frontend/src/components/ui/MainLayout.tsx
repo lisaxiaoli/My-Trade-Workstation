@@ -3,7 +3,6 @@ import type { ReactElement } from 'react';
 import { Layout, Menu, theme, Typography } from 'antd';
 import type { MenuProps } from 'antd';
 import {
-  AuditOutlined,
   CalendarOutlined,
   CheckSquareOutlined,
   DashboardOutlined,
@@ -20,8 +19,7 @@ type MenuItem = Required<MenuProps>['items'][number];
 const menuItems: MenuItem[] = [
   { key: '/', icon: <DashboardOutlined />, label: '工作台' },
   { key: '/checklists', icon: <CheckSquareOutlined />, label: '自查清单' },
-  { key: '/suppliers', icon: <ShopOutlined />, label: '供应商' },
-  { key: '/assessments', icon: <AuditOutlined />, label: '评估' },
+  { key: '/supplier-assessments', icon: <ShopOutlined />, label: '供应商评估' },
   { key: '/calendar', icon: <CalendarOutlined />, label: '日程' },
   { key: '/todos', icon: <UnorderedListOutlined />, label: '待办' },
   { key: '/news', icon: <ReadOutlined />, label: '资讯' },
@@ -36,6 +34,10 @@ export function MainLayout(): ReactElement {
   } = theme.useToken();
 
   const selectedKeys = useMemo((): string[] => {
+    if (location.pathname.startsWith('/calendar')) {
+      return ['/calendar'];
+    }
+
     const matched = menuItems.find((item) => {
       if (!item || typeof item !== 'object' || !('key' in item)) {
         return false;

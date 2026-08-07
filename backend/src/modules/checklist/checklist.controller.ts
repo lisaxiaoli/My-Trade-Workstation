@@ -6,12 +6,14 @@ import {
   Param,
   ParseIntPipe,
   Post,
+  Put,
   Query,
 } from '@nestjs/common';
 import { ChecklistService, type ChecklistResponse } from './checklist.service';
 import { CreateChecklistDto } from './dto/create-checklist.dto';
 import { QueryChecklistDto } from './dto/query-checklist.dto';
 import { DeleteModuleDto } from './dto/delete-module.dto';
+import { UpdateChecklistModuleDto } from './dto/update-checklist-module.dto';
 
 @Controller('checklists')
 export class ChecklistController {
@@ -25,6 +27,13 @@ export class ChecklistController {
   @Post()
   create(@Body() dto: CreateChecklistDto): Promise<ChecklistResponse[]> {
     return this.checklistService.create(dto);
+  }
+
+  @Put('modules')
+  updateModule(
+    @Body() dto: UpdateChecklistModuleDto,
+  ): Promise<ChecklistResponse[]> {
+    return this.checklistService.updateModule(dto);
   }
 
   @Delete('modules')

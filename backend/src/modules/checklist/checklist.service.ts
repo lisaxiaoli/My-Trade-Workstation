@@ -2,6 +2,7 @@ import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { Checklist, Prisma, Tag } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreateChecklistDto } from './dto/create-checklist.dto';
+import { UpdateChecklistModuleDto } from './dto/update-checklist-module.dto';
 
 export interface ChecklistResponse {
   id: string;
@@ -57,6 +58,86 @@ export class ChecklistService {
       `[Checklist] 创建清单 → ${dto.moduleName}（${created.length} 个字段）`,
     );
     return created.map((item) => this.toResponse(item));
+  }
+
+  async updateModule(dto: UpdateChecklistModuleDto): Promise<ChecklistResponse[]> {
+    const tag = await this.prisma.tag.findUnique({
+      where: { id: dto.tagId },
+    });
+
+    if (!tag) {
+      throw new NotFoundException('标签不存在');
+    }
+
+    const existing = await this.prisma.checklist.findMany({
+      where: {
+        tagId: dto.originalTagId,
+        moduleName: dto.originalModuleName,
+      },
+    });
+
+    if (existing.length === 0) {
+      throw new NotFoundException('未找到可编辑的模块清单');
+    }
+
+    const existingIds = new Set(existing.map((item) => item.id));
+    const payloadIds = new Set(
+      dto.fields.map((field) => field.id).filter((id): id is string => !!id),
+    );
+
+    for (const id of payloadIds) {
+      if (!existingIds.has(id)) {
+        throw new NotFoundException(`字段 ${id} 不属于该模块`);
+      }
+    }
+
+    const idsToDelete = existing
+      .map((item) => item.id)
+      .filter((id) => !payloadIds.has(id));
+
+    const updated = await this.prisma.$transaction(async (tx) => {
+      if (idsToDelete.length > 0) {
+        await tx.checklist.deleteMany({
+          where: { id: { in: idsToDelete } },
+        });
+      }
+
+      const results: ChecklistWithTag[] = [];
+
+      for (const field of dto.fields) {
+        if (field.id) {
+          const item = await tx.checklist.update({
+            where: { id: field.id },
+            data: {
+              tagId: dto.tagId,
+              moduleName: dto.moduleName,
+              fieldName: field.fieldName,
+              checkPoints: field.checkPoints as Prisma.InputJsonValue,
+            },
+            include: { tag: true },
+          });
+          results.push(item);
+        } else {
+          const item = await tx.checklist.create({
+            data: {
+              tagId: dto.tagId,
+              moduleName: dto.moduleName,
+              fieldName: field.fieldName,
+              checkPoints: field.checkPoints as Prisma.InputJsonValue,
+            },
+            include: { tag: true },
+          });
+          results.push(item);
+        }
+      }
+
+      return results;
+    });
+
+    this.logger.log(
+      `[Checklist] 编辑模块 → ${dto.originalModuleName} → ${dto.moduleName}（${updated.length} 个字段）`,
+    );
+    return updated.map((item) => this.toResponse(item));
   }
 
   async remove(id: string): Promise<void> {

@@ -4,6 +4,7 @@ import type {
   ChecklistQuery,
   CreateChecklistDto,
   DeleteModuleDto,
+  UpdateChecklistModuleDto,
 } from '@/types/api';
 
 export const checklistApi = {
@@ -16,6 +17,12 @@ export const checklistApi = {
   create(data: CreateChecklistDto): Promise<Checklist[]> {
     return apiClient
       .post<Checklist[]>('/checklists', data)
+      .then((res) => res.data);
+  },
+
+  updateModule(data: UpdateChecklistModuleDto): Promise<Checklist[]> {
+    return apiClient
+      .put<Checklist[]>('/checklists/modules', data)
       .then((res) => res.data);
   },
 

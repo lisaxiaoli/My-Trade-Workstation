@@ -47,10 +47,22 @@ export interface ChecklistFieldDto {
   checkPoints: string[];
 }
 
+export interface UpdateChecklistFieldDto extends ChecklistFieldDto {
+  id?: string;
+}
+
 export interface CreateChecklistDto {
   tagId: string;
   moduleName: string;
   fields: ChecklistFieldDto[];
+}
+
+export interface UpdateChecklistModuleDto {
+  originalTagId: string;
+  originalModuleName: string;
+  tagId: string;
+  moduleName: string;
+  fields: UpdateChecklistFieldDto[];
 }
 
 export interface DeleteModuleDto {
@@ -108,25 +120,88 @@ export interface CreateAssessmentDto {
   assessedAt?: string;
 }
 
-// ========== 日程事件 ==========
+// ========== 日历任务 ==========
 
-export interface ScheduleEvent {
+export type CalendarTaskPriority = 'p0' | 'p1' | 'p2' | 'p3';
+export type CalendarTaskStatus = 'pending' | 'done';
+
+export interface CalendarTask {
   id: string;
   title: string;
-  description: string | null;
-  startAt: string;
-  endAt: string;
-  location: string | null;
+  remark: string | null;
+  taskDate: string;
+  dueAt: string;
+  priority: CalendarTaskPriority;
+  status: CalendarTaskStatus;
   createdAt: string;
   updatedAt: string;
 }
 
-export interface CreateScheduleEventDto {
+export interface CreateCalendarTaskDto {
   title: string;
-  description?: string;
-  startAt: string;
-  endAt: string;
-  location?: string;
+  remark?: string;
+  taskDate: string;
+  dueAt: string;
+  priority: CalendarTaskPriority;
+}
+
+export interface UpdateCalendarTaskDto {
+  title?: string;
+  remark?: string;
+  taskDate?: string;
+  dueAt?: string;
+  priority?: CalendarTaskPriority;
+  status?: CalendarTaskStatus;
+}
+
+export interface CalendarTaskQuery {
+  start: string;
+  end: string;
+}
+
+// ========== 节日 ==========
+
+export interface Holiday {
+  id: string;
+  country: string;
+  date: string;
+  name: string;
+  type: string;
+  source: string;
+}
+
+export interface HolidayQuery {
+  countries: string;
+  start: string;
+  end: string;
+  mode?: 'workday' | 'all';
+}
+
+export interface SyncHolidayDto {
+  country?: string;
+  year?: number;
+}
+
+export interface SyncHolidayResult {
+  country: string;
+  year: number;
+  upserted: number;
+}
+
+export interface HolidayPreference {
+  countries: string[];
+  activeCountry: string | null;
+  updatedAt: string;
+}
+
+export interface UpdateHolidayPreferenceDto {
+  countries: string[];
+  activeCountry?: string | null;
+}
+
+export interface SaveHolidayPreferenceResult {
+  preference: HolidayPreference;
+  syncResults: SyncHolidayResult[];
 }
 
 // ========== 待办 ==========

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { message } from 'antd';
 import { checklistApi } from '@/services/checklist';
 import { tagApi } from '@/services/tag';
-import type { Checklist, CreateChecklistDto, Tag } from '@/types/api';
+import type { Checklist, CreateChecklistDto, Tag, UpdateChecklistModuleDto } from '@/types/api';
 
 export interface ChecklistGroup {
   key: string;
@@ -20,10 +20,14 @@ interface UseChecklistResult {
   setActiveTagId: (tagId: string | 'all') => void;
   createOpen: boolean;
   setCreateOpen: (open: boolean) => void;
+  editGroup: ChecklistGroup | null;
+  setEditGroup: (group: ChecklistGroup | null) => void;
   creating: boolean;
+  updating: boolean;
   deleting: boolean;
   refresh: () => Promise<void>;
   createChecklist: (dto: CreateChecklistDto) => Promise<boolean>;
+  updateChecklistModule: (dto: UpdateChecklistModuleDto) => Promise<boolean>;
   deleteModule: (moduleName: string, tagId: string) => Promise<boolean>;
   deleteField: (id: string) => Promise<boolean>;
   deleteCheckPoint: (id: string, index: number) => Promise<boolean>;
@@ -35,7 +39,9 @@ export function useChecklist(): UseChecklistResult {
   const [loading, setLoading] = useState(false);
   const [activeTagId, setActiveTagId] = useState<string | 'all'>('all');
   const [createOpen, setCreateOpen] = useState(false);
+  const [editGroup, setEditGroup] = useState<ChecklistGroup | null>(null);
   const [creating, setCreating] = useState(false);
+  const [updating, setUpdating] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
   const fetchTags = useCallback(async (): Promise<void> => {
@@ -115,6 +121,26 @@ export function useChecklist(): UseChecklistResult {
     [fetchChecklists],
   );
 
+  const updateChecklistModule = useCallback(
+    async (dto: UpdateChecklistModuleDto): Promise<boolean> => {
+      setUpdating(true);
+      try {
+        await checklistApi.updateModule(dto);
+        message.success('保存成功');
+        setEditGroup(null);
+        await fetchChecklists();
+        return true;
+      } catch (error: unknown) {
+        const msg = error instanceof Error ? error.message : '保存失败';
+        message.error(msg);
+        return false;
+      } finally {
+        setUpdating(false);
+      }
+    },
+    [fetchChecklists],
+  );
+
   const deleteModule = useCallback(
     async (moduleName: string, tagId: string): Promise<boolean> => {
       setDeleting(true);
@@ -180,10 +206,14 @@ export function useChecklist(): UseChecklistResult {
     setActiveTagId,
     createOpen,
     setCreateOpen,
+    editGroup,
+    setEditGroup,
     creating,
+    updating,
     deleting,
     refresh,
     createChecklist,
+    updateChecklistModule,
     deleteModule,
     deleteField,
     deleteCheckPoint,

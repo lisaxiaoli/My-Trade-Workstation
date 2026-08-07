@@ -35,3 +35,57 @@ model Checklist {
   @@index([tagId])
   @@map("checklists")
 }
+
+/// 日历任务（挂靠月历某一天，与待办模块数据隔离）
+model CalendarTask {
+  id        String   @id @default(cuid())
+  title     String   @db.VarChar(200)
+  remark    String?  @db.VarChar(500)
+  /// 挂靠的日历日期（仅日期部分）
+  taskDate  DateTime @db.Date
+  /// 截止时间（含时分）
+  dueAt     DateTime
+  /// p0 | p1 | p2 | p3
+  priority  String   @db.VarChar(10)
+  /// pending | done
+  status    String   @db.VarChar(20) @default("pending")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([taskDate])
+  @@index([dueAt])
+  @@map("calendar_tasks")
+}
+
+/// 国家公休日（第一期：date-holidays 同步，按国+日查询）
+model Holiday {
+  id        String   @id @default(cuid())
+  /// ISO 国家代码，如 CN
+  country   String   @db.VarChar(10)
+  /// 节日日期（仅日期）
+  date      DateTime @db.Date
+  /// 节日名称
+  name      String   @db.VarChar(200)
+  /// public | bank | school | optional | observance 等
+  type      String   @db.VarChar(50)
+  /// date-holidays | nager 等
+  source    String   @db.VarChar(50)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([country, date, name])
+  @@index([country, date])
+  @@map("holidays")
+}
+
+/// 节日管理偏好（单机工作台用固定 id=default）
+model HolidayPreference {
+  id            String   @id @default("default")
+  /// 收藏的国家代码列表，最多 3 个，如 ["CN","US","JP"]
+  countries     Json
+  /// 月历当前查看的国家（须属于 countries）
+  activeCountry String?  @db.VarChar(10)
+  updatedAt     DateTime @updatedAt
+
+  @@map("holiday_preferences")
+}
