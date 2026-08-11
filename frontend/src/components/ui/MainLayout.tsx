@@ -3,6 +3,7 @@ import type { ReactElement } from 'react';
 import { Layout, Menu, theme, Typography } from 'antd';
 import type { MenuProps } from 'antd';
 import {
+  BookOutlined,
   CalendarOutlined,
   CheckSquareOutlined,
   DashboardOutlined,
@@ -21,8 +22,9 @@ const menuItems: MenuItem[] = [
   { key: '/checklists', icon: <CheckSquareOutlined />, label: '自查清单' },
   { key: '/supplier-assessments', icon: <ShopOutlined />, label: '供应商评估' },
   { key: '/calendar', icon: <CalendarOutlined />, label: '日程' },
+  { key: '/notebooks', icon: <BookOutlined />, label: '笔记本' },
   { key: '/todos', icon: <UnorderedListOutlined />, label: '待办' },
-  { key: '/news', icon: <ReadOutlined />, label: '资讯' },
+  { key: '/trade-news', icon: <ReadOutlined />, label: '外贸资讯' },
 ];
 
 export function MainLayout(): ReactElement {

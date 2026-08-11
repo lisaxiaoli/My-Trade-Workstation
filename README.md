@@ -49,13 +49,25 @@ DATABASE_URL="mysql://root:password@localhost:3306/my_trade_workstation"
 
 # 后端服务端口
 PORT=3000
+
+# 笔记本图片上传（可选，有默认值）
+UPLOAD_DIR=uploads
+UPLOAD_MAX_SIZE=5242880
+UPLOAD_BASE_URL=/uploads/notebooks
 ```
 
 请先在 MySQL 中创建对应数据库（如 `my_trade_workstation`）。
 
 ### 前端
 
-开发时 Vite 已将 `/api` 代理到 `http://localhost:3000`，一般无需额外配置。若后续增加 `VITE_` 变量，在 `frontend/` 下新建 `.env`，并同步更新 `.env.example`。
+开发时 Vite 已将 `/api`、`/uploads` 代理到 `http://localhost:3000`。笔记本插图会在浏览器端先压缩再上传。
+
+可选：复制 `frontend/.env.example` 为 `.env`：
+
+```env
+# 需与后端 UPLOAD_MAX_SIZE 一致（字节），默认 5MB
+VITE_UPLOAD_MAX_SIZE=5242880
+```
 
 ---
 

@@ -41,4 +41,10 @@ export const checklistApi = {
       .delete<Checklist | null>(`/checklists/${id}/check-points/${index}`)
       .then((res) => res.data);
   },
+
+  toggleCheckPointImportant(id: string, index: number): Promise<Checklist> {
+    return apiClient
+      .patch<Checklist>(`/checklists/${id}/check-points/${index}/important`)
+      .then((res) => res.data);
+  },
 };

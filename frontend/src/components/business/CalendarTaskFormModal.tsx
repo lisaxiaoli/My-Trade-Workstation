@@ -108,7 +108,8 @@ export function CalendarTaskFormModal({
         title: values.title.trim(),
         dueAt,
         priority: values.priority,
-        remark: values.remark?.trim() || undefined,
+        // 空字符串写入后端，避免 undefined 被 JSON 省略导致旧备注残留
+        remark: (values.remark ?? '').trim(),
         taskDate,
       });
       return;
@@ -118,7 +119,7 @@ export function CalendarTaskFormModal({
       title: values.title.trim(),
       dueAt,
       priority: values.priority,
-      remark: values.remark?.trim() || undefined,
+      remark: (values.remark ?? '').trim() || undefined,
       taskDate,
     });
   };

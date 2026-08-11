@@ -31,6 +31,7 @@ interface UseChecklistResult {
   deleteModule: (moduleName: string, tagId: string) => Promise<boolean>;
   deleteField: (id: string) => Promise<boolean>;
   deleteCheckPoint: (id: string, index: number) => Promise<boolean>;
+  toggleCheckPointImportant: (id: string, index: number) => Promise<boolean>;
 }
 
 export function useChecklist(): UseChecklistResult {
@@ -198,6 +199,21 @@ export function useChecklist(): UseChecklistResult {
     [fetchChecklists],
   );
 
+  const toggleCheckPointImportant = useCallback(
+    async (id: string, index: number): Promise<boolean> => {
+      try {
+        await checklistApi.toggleCheckPointImportant(id, index);
+        await fetchChecklists();
+        return true;
+      } catch (error: unknown) {
+        const msg = error instanceof Error ? error.message : '更新重要标记失败';
+        message.error(msg);
+        return false;
+      }
+    },
+    [fetchChecklists],
+  );
+
   return {
     tags,
     groups,
@@ -217,5 +233,6 @@ export function useChecklist(): UseChecklistResult {
     deleteModule,
     deleteField,
     deleteCheckPoint,
+    toggleCheckPointImportant,
   };
 }

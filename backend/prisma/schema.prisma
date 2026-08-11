@@ -9,13 +9,16 @@ datasource db {
 
 /// 标签（按 type 区分所属模块）
 model Tag {
-  id         String      @id @default(cuid())
-  name       String      @db.VarChar(100)
-  /// 所属模块标识，自查清单固定为 checklist
-  type       String      @db.VarChar(50)
-  sort       Int         @default(0)
-  createdAt  DateTime    @default(now())
-  checklists Checklist[]
+  id           String        @id @default(cuid())
+  name         String        @db.VarChar(100)
+  /// 所属模块标识：checklist | notebook
+  type         String        @db.VarChar(50)
+  /// 索引贴颜色（马卡龙色 hex）；checklist 可用默认色
+  color        String        @default("#F8C8DC") @db.VarChar(20)
+  sort         Int           @default(0)
+  createdAt    DateTime      @default(now())
+  checklists   Checklist[]
+  notebookTags NotebookTag[]
 
   @@index([type])
   @@map("tags")
@@ -27,7 +30,7 @@ model Checklist {
   tagId       String
   moduleName  String   @db.VarChar(100)
   fieldName   String   @db.VarChar(100)
-  /// 检查要点列表（字符串数组）
+  /// 检查要点列表：[{ text, important }]，兼容旧版纯字符串
   checkPoints Json
   createdAt   DateTime @default(now())
   tag         Tag      @relation(fields: [tagId], references: [id])
@@ -88,4 +91,112 @@ model HolidayPreference {
   updatedAt     DateTime @updatedAt
 
   @@map("holiday_preferences")
+}
+
+/// 笔记本（富文本正文存 Tiptap JSON，图片仅存 URL）
+model Notebook {
+  id        String          @id @default(cuid())
+  title     String          @db.VarChar(200)
+  /// Tiptap 文档 JSON
+  content   Json
+  /// 从 content 抽取的纯文本，供列表预览与搜索
+  plainText String          @db.Text
+  isPinned  Boolean         @default(false)
+  /// 所属文件夹；null = 未分类
+  folderId  String?
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+  folder         NotebookFolder? @relation(fields: [folderId], references: [id], onDelete: SetNull)
+  tags           NotebookTag[]
+  outgoingLinks  NotebookLink[]  @relation("NotebookLinksFrom")
+  incomingLinks  NotebookLink[]  @relation("NotebookLinksTo")
+
+  @@index([isPinned, updatedAt])
+  @@index([updatedAt])
+  @@index([folderId])
+  @@map("notebooks")
+}
+
+/// 笔记双向链接边表（保存时由正文 notebookLink 节点重建）
+model NotebookLink {
+  id        String   @id @default(cuid())
+  fromId    String
+  toId      String
+  createdAt DateTime @default(now())
+  from      Notebook @relation("NotebookLinksFrom", fields: [fromId], references: [id], onDelete: Cascade)
+  to        Notebook @relation("NotebookLinksTo", fields: [toId], references: [id], onDelete: Cascade)
+
+  @@unique([fromId, toId])
+  @@index([toId])
+  @@map("notebook_links")
+}
+
+/// 笔记本文件夹（期次 A 扁平；parentId 预留两级树）
+model NotebookFolder {
+  id        String           @id @default(cuid())
+  name      String           @db.VarChar(100)
+  /// 图谱/导航用莫兰迪色
+  color     String           @default("#A8B5A2") @db.VarChar(20)
+  parentId  String?
+  sort      Int              @default(0)
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+  parent    NotebookFolder?  @relation("FolderTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children  NotebookFolder[] @relation("FolderTree")
+  notebooks Notebook[]
+
+  @@index([parentId, sort])
+  @@map("notebook_folders")
+}
+
+/// 笔记本 ↔ 标签（多对多）
+model NotebookTag {
+  notebookId String
+  tagId      String
+  notebook   Notebook @relation(fields: [notebookId], references: [id], onDelete: Cascade)
+  tag        Tag      @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([notebookId, tagId])
+  @@index([tagId])
+  @@map("notebook_tags")
+}
+
+/// 外贸资讯（摘要 + 原文链接，不存全文）
+model TradeNews {
+  id          String    @id @default(cuid())
+  /// 源码：us-commerce-news | us-ita-tradeology | eu-trade-news | gnews
+  source      String    @db.VarChar(50)
+  title       String    @db.VarChar(500)
+  summary     String?   @db.Text
+  url         String    @db.Text
+  /// 规范化 URL 的 SHA256，用于去重
+  urlHash     String    @unique @db.VarChar(64)
+  /// 主题：tariff | sanction | trade-remedy | logistics | policy | other
+  topic       String    @db.VarChar(50)
+  publishedAt DateTime?
+  fetchedAt   DateTime
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([publishedAt])
+  @@index([topic, publishedAt])
+  @@index([source, publishedAt])
+  @@map("trade_news")
+}
+
+/// 外贸资讯同步日志
+model TradeNewsSyncLog {
+  id         String    @id @default(cuid())
+  /// cron | manual
+  trigger    String    @db.VarChar(20)
+  startedAt  DateTime
+  finishedAt DateTime?
+  /// running | success | partial | failed
+  status     String    @db.VarChar(20)
+  /// 各源结果：{ [source]: { fetched, inserted, skipped, filtered, error? } }
+  summary    Json
+  createdAt  DateTime  @default(now())
+
+  @@index([startedAt])
+  @@map("trade_news_sync_logs")
 }

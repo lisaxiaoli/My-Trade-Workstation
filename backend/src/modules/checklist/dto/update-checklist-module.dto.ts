@@ -5,9 +5,14 @@ import {
   IsOptional,
   IsString,
   MaxLength,
+  Validate,
   ValidateNested,
 } from 'class-validator';
 import { Type } from 'class-transformer';
+import {
+  ChecklistCheckPointDto,
+  MaxImportantCheckPointsConstraint,
+} from './create-checklist.dto';
 
 export class UpdateChecklistFieldDto {
   @IsOptional()
@@ -21,9 +26,10 @@ export class UpdateChecklistFieldDto {
 
   @IsArray({ message: '检查要点必须为数组' })
   @ArrayMinSize(1, { message: '每个字段至少填写1条检查要点' })
-  @IsString({ each: true, message: '检查要点必须为字符串' })
-  @IsNotEmpty({ each: true, message: '检查要点不能为空' })
-  checkPoints!: string[];
+  @ValidateNested({ each: true })
+  @Type(() => ChecklistCheckPointDto)
+  @Validate(MaxImportantCheckPointsConstraint)
+  checkPoints!: ChecklistCheckPointDto[];
 }
 
 export class UpdateChecklistModuleDto {

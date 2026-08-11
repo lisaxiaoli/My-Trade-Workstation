@@ -5,6 +5,7 @@ import {
   Get,
   Param,
   ParseIntPipe,
+  Patch,
   Post,
   Put,
   Query,
@@ -45,6 +46,14 @@ export class ChecklistController {
       dto.tagId,
     );
     return { deletedCount };
+  }
+
+  @Patch(':id/check-points/:index/important')
+  toggleCheckPointImportant(
+    @Param('id') id: string,
+    @Param('index', ParseIntPipe) index: number,
+  ): Promise<ChecklistResponse> {
+    return this.checklistService.toggleCheckPointImportant(id, index);
   }
 
   @Delete(':id/check-points/:index')

@@ -129,7 +129,48 @@
   max-width: 100%;
 }
 
-/* 节日悬停：70% 不透明白底 + 箭头同色 */
+/* 单日任务：默认最多约 4 行高度；滚动条仅悬停时出现 */
+.calendar-month-view .calendar-day-tasks--scroll {
+  max-height: calc(4 * 1.25rem + 3 * 0.125rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.calendar-month-view .calendar-day-tasks--scroll:hover,
+.calendar-month-view .calendar-day-tasks--scroll:focus-within,
+.calendar-month-view .calendar-day-tasks--scroll:active {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.7) transparent;
+}
+
+.calendar-month-view .calendar-day-tasks--scroll::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+
+.calendar-month-view .calendar-day-tasks--scroll:hover::-webkit-scrollbar,
+.calendar-month-view .calendar-day-tasks--scroll:focus-within::-webkit-scrollbar,
+.calendar-month-view .calendar-day-tasks--scroll:active::-webkit-scrollbar {
+  width: 4px;
+}
+
+.calendar-month-view .calendar-day-tasks--scroll::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: transparent;
+}
+
+.calendar-month-view .calendar-day-tasks--scroll:hover::-webkit-scrollbar-thumb,
+.calendar-month-view .calendar-day-tasks--scroll:focus-within::-webkit-scrollbar-thumb,
+.calendar-month-view .calendar-day-tasks--scroll:active::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.7);
+}
+
+.calendar-month-view .calendar-day-tasks--scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* 节日悬停：60% 不透明白底 + 箭头同色 */
 .holiday-hover-tooltip .ant-tooltip-arrow::before,
 .holiday-hover-tooltip .ant-tooltip-arrow::after {
   background: rgba(255, 255, 255, 0.6) !important;
@@ -150,3 +191,328 @@
   font-weight: 500;
   padding-block: 4px 2px !important;
 }
+
+/* 笔记本富文本 */
+.notebook-editor-prose {
+  min-height: 280px;
+  color: #1e293b;
+  font-size: 15px;
+  line-height: 1.75;
+}
+
+.notebook-editor-prose p {
+  margin: 0 0 0.75em;
+}
+
+.notebook-editor-prose h1 {
+  margin: 1.2em 0 0.55em;
+  font-size: 1.55em;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.notebook-editor-prose h2 {
+  margin: 1.1em 0 0.5em;
+  font-size: 1.35em;
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+.notebook-editor-prose h3 {
+  margin: 1em 0 0.4em;
+  font-size: 1.15em;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.notebook-editor-prose h4 {
+  margin: 0.9em 0 0.35em;
+  font-size: 1.05em;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.notebook-editor-prose h5 {
+  margin: 0.8em 0 0.3em;
+  font-size: 1em;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.notebook-editor-prose h6 {
+  margin: 0.75em 0 0.25em;
+  font-size: 0.95em;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.notebook-editor-prose h7,
+.notebook-editor-prose h8,
+.notebook-editor-prose h9 {
+  margin: 0.7em 0 0.25em;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.notebook-editor-prose h7 {
+  font-size: 0.92em;
+  color: #334155;
+}
+
+.notebook-editor-prose h8 {
+  font-size: 0.88em;
+  color: #475569;
+}
+
+.notebook-editor-prose h9 {
+  font-size: 0.84em;
+  color: #64748b;
+}
+
+.notebook-editor-prose ul,
+.notebook-editor-prose ol {
+  margin: 0 0 0.75em;
+  padding-left: 1.4em;
+}
+
+.notebook-editor-prose a {
+  color: #2563eb;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.notebook-wiki-link {
+  cursor: pointer;
+  color: #1d4ed8;
+  border-bottom: 1px solid #93c5fd;
+  padding: 0 1px;
+  border-radius: 2px;
+}
+
+.notebook-wiki-link:hover {
+  background: #eff6ff;
+}
+
+.notebook-wiki-link.is-broken {
+  cursor: not-allowed;
+  color: #94a3b8;
+  border-bottom-color: #cbd5e1;
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
+
+.notebook-wiki-link.is-broken:hover {
+  background: #f8fafc;
+}
+
+.notebook-wiki-link.is-pending {
+  cursor: pointer;
+  color: #b45309;
+  border-bottom: 1px dashed #fbbf24;
+}
+
+.notebook-wiki-link.is-pending:hover {
+  background: #fffbeb;
+}
+
+.tippy-box[data-theme~='notebook-link'] {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+
+.tippy-box[data-theme~='notebook-link'] > .tippy-content {
+  padding: 0;
+}
+
+.notebook-editor-prose code {
+  border-radius: 4px;
+  background: #f1f5f9;
+  padding: 0.1em 0.35em;
+  font-size: 0.92em;
+}
+
+.notebook-editor-prose mark {
+  border-radius: 2px;
+  padding: 0.05em 0.15em;
+  color: inherit;
+}
+
+.notebook-editor-prose p.is-editor-empty:first-child::before {
+  float: left;
+  height: 0;
+  color: #94a3b8;
+  content: attr(data-placeholder);
+  pointer-events: none;
+}
+
+.notebook-editor-image {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0.75em 0;
+  border-radius: 8px;
+}
+
+/* Excel 导入表格：横向滚动看全貌 */
+.notebook-editor-prose .tableWrapper {
+  position: relative;
+  width: 100%;
+  max-width: 100%;
+  margin: 0.85em 0;
+  overflow-x: auto;
+  overflow-y: visible;
+  background: #fff;
+}
+
+.notebook-editor-prose table {
+  width: max-content;
+  min-width: 100%;
+  border-collapse: collapse;
+  table-layout: auto;
+  font-size: 13px;
+  line-height: 1.45;
+  border: none;
+}
+
+.notebook-editor-prose th,
+.notebook-editor-prose td {
+  min-width: 72px;
+  max-width: 280px;
+  padding: 6px 10px;
+  vertical-align: top;
+  word-break: break-word;
+  border-style: solid;
+  border-color: #e2e8f0;
+  /* 默认无边；真正框线由 data-border-* 控制 */
+  border-width: 0;
+}
+
+/* 框线模式：无 / 外侧 / 粗匣 / 网格 */
+.notebook-editor-prose table[data-border-mode='none'] {
+  border: none !important;
+}
+
+.notebook-editor-prose table[data-border-mode='none'] th,
+.notebook-editor-prose table[data-border-mode='none'] td {
+  border-width: 0 !important;
+}
+
+.notebook-editor-prose table[data-border-mode='outer'] th,
+.notebook-editor-prose table[data-border-mode='outer'] td {
+  border-width: 0 !important;
+}
+
+.notebook-editor-prose table[data-border-mode='outer'] {
+  border: 1px solid #94a3b8 !important;
+}
+
+.notebook-editor-prose table[data-border-mode='thickOuter'] th,
+.notebook-editor-prose table[data-border-mode='thickOuter'] td {
+  border-width: 0 !important;
+}
+
+.notebook-editor-prose table[data-border-mode='thickOuter'] {
+  border: 2px solid #475569 !important;
+}
+
+/* grid：单元格四边由 data-border-* 决定 */
+.notebook-editor-prose table[data-border-mode='grid'][data-border-top='none'] th,
+.notebook-editor-prose table[data-border-mode='grid'][data-border-top='none'] td {
+  border-top-width: 0;
+}
+.notebook-editor-prose table[data-border-mode='grid'][data-border-top='thin'] th,
+.notebook-editor-prose table[data-border-mode='grid'][data-border-top='thin'] td {
+  border-top-width: 1px;
+}
+.notebook-editor-prose table[data-border-mode='grid'][data-border-top='thick'] th,
+.notebook-editor-prose table[data-border-mode='grid'][data-border-top='thick'] td {
+  border-top-width: 2px;
+  border-top-color: #64748b;
+}
+
+.notebook-editor-prose table[data-border-mode='grid'][data-border-bottom='none'] th,
+.notebook-editor-prose table[data-border-mode='grid'][data-border-bottom='none'] td {
+  border-bottom-width: 0;
+}
+.notebook-editor-prose table[data-border-mode='grid'][data-border-bottom='thin'] th,
+.notebook-editor-prose table[data-border-mode='grid'][data-border-bottom='thin'] td {
+  border-bottom-width: 1px;
+}
+.notebook-editor-prose table[data-border-mode='grid'][data-border-bottom='thick'] th,
+.notebook-editor-prose table[data-border-mode='grid'][data-border-bottom='thick'] td {
+  border-bottom-width: 2px;
+  border-bottom-color: #64748b;
+}
+
+.notebook-editor-prose table[data-border-mode='grid'][data-border-left='none'] th,
+.notebook-editor-prose table[data-border-mode='grid'][data-border-left='none'] td {
+  border-left-width: 0;
+}
+.notebook-editor-prose table[data-border-mode='grid'][data-border-left='thin'] th,
+.notebook-editor-prose table[data-border-mode='grid'][data-border-left='thin'] td {
+  border-left-width: 1px;
+}
+.notebook-editor-prose table[data-border-mode='grid'][data-border-left='thick'] th,
+.notebook-editor-prose table[data-border-mode='grid'][data-border-left='thick'] td {
+  border-left-width: 2px;
+  border-left-color: #64748b;
+}
+
+.notebook-editor-prose table[data-border-mode='grid'][data-border-right='none'] th,
+.notebook-editor-prose table[data-border-mode='grid'][data-border-right='none'] td {
+  border-right-width: 0;
+}
+.notebook-editor-prose table[data-border-mode='grid'][data-border-right='thin'] th,
+.notebook-editor-prose table[data-border-mode='grid'][data-border-right='thin'] td {
+  border-right-width: 1px;
+}
+.notebook-editor-prose table[data-border-mode='grid'][data-border-right='thick'] th,
+.notebook-editor-prose table[data-border-mode='grid'][data-border-right='thick'] td {
+  border-right-width: 2px;
+  border-right-color: #64748b;
+}
+
+/* 尚未写入 data-border-mode 的旧表：兜底细网格，避免完全无框难看 */
+.notebook-editor-prose table.notebook-editor-table:not([data-border-mode]) th,
+.notebook-editor-prose table.notebook-editor-table:not([data-border-mode]) td {
+  border-width: 1px;
+}
+
+.notebook-editor-prose th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #f8fafc;
+  font-weight: 600;
+  color: #334155;
+  text-align: left;
+}
+
+.notebook-editor-prose .selectedCell::after {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: rgb(37 99 235 / 8%);
+  content: '';
+  pointer-events: none;
+}
+
+.notebook-editor-prose .column-resize-handle {
+  position: absolute;
+  top: 0;
+  right: -2px;
+  bottom: -2px;
+  width: 4px;
+  background: #93c5fd;
+  pointer-events: none;
+}
+
+/* 笔记列表左缘凸出索引贴（双尖角、无圆角） */
+.notebook-tag-sticker-edge {
+  display: block;
+  width: 12px;
+  height: 16px;
+  box-shadow: -1px 1px 2px rgb(15 23 42 / 12%);
+}
+

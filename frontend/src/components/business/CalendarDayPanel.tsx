@@ -9,9 +9,9 @@ import type { Dayjs } from 'dayjs';
 import type { CalendarTask, Holiday } from '@/types/api';
 import { PRIORITY_BG, PRIORITY_DOT } from '@/lib/calendar-priority';
 import {
-  getHolidayTypeLabel,
   HolidayHoverTip,
 } from '@/components/business/HolidayHoverTip';
+import { getHolidayTypeLabel } from '@/lib/holiday-countries';
 import { TaskCountdown } from '@/components/business/TaskCountdown';
 import { useNow } from '@/hooks/use-now';
 import dayjs from 'dayjs';

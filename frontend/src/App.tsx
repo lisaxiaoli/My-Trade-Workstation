@@ -7,7 +7,9 @@ import { SupplierAssessmentPage } from '@/pages/SupplierAssessmentPage';
 import { CalendarPage } from '@/pages/CalendarPage';
 import { HolidayManagePage } from '@/pages/HolidayManagePage';
 import { TodoPage } from '@/pages/TodoPage';
-import { NewsPage } from '@/pages/NewsPage';
+import { TradeNewsPage } from '@/pages/TradeNewsPage';
+import { NotebookPage } from '@/pages/NotebookPage';
+import { NotebookGraphPage } from '@/pages/NotebookGraphPage';
 
 export default function App(): ReactElement {
   return (
@@ -21,8 +23,11 @@ export default function App(): ReactElement {
           <Route path="assessments" element={<Navigate to="/supplier-assessments" replace />} />
           <Route path="calendar" element={<CalendarPage />} />
           <Route path="calendar/holidays" element={<HolidayManagePage />} />
+          <Route path="notebooks" element={<NotebookPage />} />
+          <Route path="notebooks/graph" element={<NotebookGraphPage />} />
           <Route path="todos" element={<TodoPage />} />
-          <Route path="news" element={<NewsPage />} />
+          <Route path="trade-news" element={<TradeNewsPage />} />
+          <Route path="news" element={<Navigate to="/trade-news" replace />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>

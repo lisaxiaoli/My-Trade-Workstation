@@ -1,5 +1,4 @@
 import type { ReactElement } from 'react';
-import type { CalendarTaskPriority } from '@/types/api';
 import {
   PRIORITY_DOT,
   PRIORITY_OPTIONS,

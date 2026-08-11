@@ -1,26 +1,14 @@
 import type { ReactElement, ReactNode } from 'react';
 import { Tooltip } from 'antd';
 import type { Holiday } from '@/types/api';
-import { getCountryName } from '@/lib/holiday-countries';
-
-const TYPE_LABEL: Record<string, string> = {
-  public: '法定公休',
-  bank: '银行假',
-  school: '学校假',
-  optional: '可选节日',
-  observance: '纪念日',
-};
-
-export function getHolidayTypeLabel(type: string): string {
-  return TYPE_LABEL[type] ?? type;
-}
+import { getCountryName, getHolidayTypeLabel } from '@/lib/holiday-countries';
 
 interface HolidayHoverContentProps {
   holidays: Holiday[];
   countryCode?: string | null;
 }
 
-export function HolidayHoverContent({
+function HolidayHoverContent({
   holidays,
   countryCode,
 }: HolidayHoverContentProps): ReactElement {
@@ -72,7 +60,7 @@ export function HolidayHoverTip({
       classNames={{ root: 'holiday-hover-tooltip' }}
       styles={{
         body: {
-          backgroundColor: 'rgba(255, 255, 255, 0.7)',
+          backgroundColor: 'rgba(255, 255, 255, 0.6)',
           color: '#334155',
           boxShadow: '0 4px 16px rgba(15, 23, 42, 0.1)',
           border: '1px solid rgba(15, 23, 42, 0.06)',

@@ -43,3 +43,15 @@ export const HOLIDAY_REGION_LABEL: Record<Exclude<HolidayRegionFilter, 'all'>, s
 export function getCountryName(code: string): string {
   return HOLIDAY_COUNTRY_CATALOG.find((item) => item.code === code)?.name ?? code;
 }
+
+const HOLIDAY_TYPE_LABEL: Record<string, string> = {
+  public: '法定公休',
+  bank: '银行假',
+  school: '学校假',
+  optional: '可选节日',
+  observance: '纪念日',
+};
+
+export function getHolidayTypeLabel(type: string): string {
+  return HOLIDAY_TYPE_LABEL[type] ?? type;
+}

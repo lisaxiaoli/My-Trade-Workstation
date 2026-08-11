@@ -23,7 +23,8 @@
 |------|------|------|
 | id | String (cuid) | 主键 |
 | name | String | 标签名称 |
-| type | String | 所属模块标识，自查清单固定 `checklist` |
+| type | String | 所属模块标识，自查清单固定 `checklist`，笔记本固定 `notebook` |
+| color | String | 索引贴颜色（马卡龙 hex，默认 `#F8C8DC`） |
 | sort | Int | 排序 |
 | createdAt | DateTime | 创建时间 |
 
@@ -38,18 +39,28 @@
 ### 接口
 | 方法 | 路径 | 说明 |
 |------|------|------|
-| GET | `/api/tags?type=checklist` | 按类型获取标签列表 |
-| POST | `/api/tags` | 新建标签（body: name, type, sort?） |
+| GET | `/api/tags?type=` | 按类型获取标签列表 |
+| POST | `/api/tags` | 新建标签（body: name, type, color?, sort?） |
+| PUT | `/api/tags/:id` | 更新名称/颜色/排序（body: name?, color?, sort?） |
+| DELETE | `/api/tags/:id` | 删除；若仍被自查清单引用则拒绝；笔记关联级联解除 |
+
+笔记本标签 `color` 须为 10 种马卡龙色之一；分类 `color` 须为 10 种莫兰迪色之一（见 `morandi-tag-colors`）。  
+每篇笔记最多挂 **4** 个标签。
 
 ### 后端文件
 - `src/modules/tag/tag.module.ts`
 - `src/modules/tag/tag.controller.ts`
 - `src/modules/tag/tag.service.ts`
 - `src/modules/tag/dto/create-tag.dto.ts`
+- `src/modules/tag/dto/update-tag.dto.ts`
 - `src/modules/tag/dto/query-tag.dto.ts`
+- `src/common/constants/morandi-tag-colors.ts`
 
 ### 前端
-- `src/services/tag.ts` → `tagApi.list` / `tagApi.create`
+- `src/services/tag.ts` → `tagApi.list` / `create` / `update` / `remove`
+- `src/lib/morandi-tag-colors.ts` → 10 色色板
+- `NotebookTagFormModal` → 新建/编辑标签时选色
+- `NotebookTagSticker` → 列表左侧索引贴图标
 
 ---
 
@@ -62,7 +73,7 @@
 | tagId | String | 关联 Tag |
 | moduleName | String | 模块名 |
 | fieldName | String | 字段名 |
-| checkPoints | Json (string[]) | 检查要点列表 |
+| checkPoints | Json | 检查要点列表：`{ text: string; important: boolean }[]`（兼容旧版纯字符串，视为非重要） |
 | createdAt | DateTime | 创建时间 |
 
 ### 接口
@@ -74,6 +85,7 @@
 | DELETE | `/api/checklists/modules` | 删除整个模块（body: moduleName, tagId?） |
 | DELETE | `/api/checklists/:id` | 删除单个字段 |
 | DELETE | `/api/checklists/:id/check-points/:index` | 删除单条检查要点（删光则移除字段） |
+| PATCH | `/api/checklists/:id/check-points/:index/important` | 切换要点重要标记（每字段最多 2 条） |
 
 #### POST body 校验
 ```json
@@ -81,10 +93,19 @@
   "tagId": "必填",
   "moduleName": "必填",
   "fields": [
-    { "fieldName": "必填", "checkPoints": ["至少1条"] }
+    {
+      "fieldName": "必填",
+      "checkPoints": [
+        { "text": "至少1条", "important": false },
+        { "text": "可选重要", "important": true }
+      ]
+    }
   ]
 }
 ```
+
+- 每个字段 `checkPoints` 至少 1 条
+- 每个字段 `important: true` 最多 **2** 条
 
 #### PUT body 校验（编辑模块）
 ```json
@@ -94,8 +115,15 @@
   "tagId": "必填",
   "moduleName": "必填",
   "fields": [
-    { "id": "已有字段必填", "fieldName": "必填", "checkPoints": ["至少1条"] },
-    { "fieldName": "新字段无 id", "checkPoints": ["至少1条"] }
+    {
+      "id": "已有字段必填",
+      "fieldName": "必填",
+      "checkPoints": [{ "text": "至少1条", "important": false }]
+    },
+    {
+      "fieldName": "新字段无 id",
+      "checkPoints": [{ "text": "至少1条", "important": true }]
+    }
   ]
 }
 ```
@@ -114,17 +142,19 @@
 |------|------|------|
 | 路由/菜单 | `/checklists`，菜单名「自查清单」 | `App.tsx` / `MainLayout.tsx` |
 | 页面 | `src/pages/ChecklistPage.tsx` | Tabs + 新建/编辑弹窗 + 模块卡片（竖排/折叠） |
-| 业务组件 | `src/components/business/ChecklistModuleCard.tsx` | 模块卡片：默认 8 条要点，可展开 |
+| 业务组件 | `src/components/business/ChecklistModuleCard.tsx` | 模块卡片：默认 8 条要点，可展开；重要要点金星+浅色高亮 |
+| 业务组件 | `src/components/business/ChecklistFieldsEditor.tsx` | 新建/编辑表单中的字段与要点编辑（星标切换重要） |
 | Hook | `src/hooks/use-checklist.ts` | 加载/创建/编辑/删除模块·字段·要点 |
 | Service | `src/services/checklist.ts` | list / create / updateModule / remove / removeModule / removeCheckPoint |
-| 类型 | `src/types/api.ts` | Tag / Checklist / CreateChecklistDto / UpdateChecklistModuleDto / DeleteModuleDto |
+| 类型 | `src/types/api.ts` | Tag / Checklist / ChecklistCheckPoint / CreateChecklistDto / UpdateChecklistModuleDto |
 
 ### 页面交互
 1. 顶部 Tabs：全部 + 各 checklist 标签；右侧「新建清单模板」
 2. 新建 Modal：标签、模块名；字段可动态增删，每个字段下可动态增删检查要点
-3. 编辑 Modal：模块标题旁「编辑」，可修改标签、模块名、字段与检查要点（含新增/移除字段）
-4. 列表：响应式卡片墙（1/2/3/4 列）；每模块一张单词卡样式，带阴影与悬浮抬起；字段竖排，默认 8 条要点可展开
+3. 编辑 Modal：模块标题旁「编辑」，可修改标签、模块名、字段与检查要点（含新增/移除字段）；重要标记在卡片上操作，编辑时会保留已有重要状态
+4. 列表：响应式卡片墙（1/2/3/4 列）；普通要点灰点；重要要点金色星 + 与标签同色浅底高亮
 5. 删除：卡片右上角删整个模块；字段旁删字段；要点旁删单条要点
+6. 重要标记：要点左侧标记可点击——重要时金色实心星（再点取消）；普通时灰点，悬停变为空心星可标记（每字段最多 2 条）
 
 ---
 
@@ -185,7 +215,7 @@
 | 类型 | `src/types/api.ts` | CalendarTask / CreateCalendarTaskDto / UpdateCalendarTaskDto |
 
 ### 页面交互
-1. 月历视图展示当月任务（格子内最多 3 条，按 P0–P3 着色）
+1. 月历视图展示当月任务（格子内默认最多露出 4 条，超出可滚轮查看，滚动条仅悬停时显示，按 P0–P3 着色）
 2. 月历下方同排：左侧优先级筛选（本月计数），右侧当日任务面板
 3. 任务按 P0→P3 排序，同优先级按截止时间升序
 4. 点击某一天 → 侧栏任务列表；优先级以彩色圆点展示（不显示中文级别名）
@@ -269,3 +299,331 @@
 7. 日程页：可在收藏国中切换「当前查看国」（下拉选项代码前显示 SVG 国旗）；月历格日期下显示该国公休短名（多节为「xx 等N项」）；悬停短名可看全称与类型
 8. 当日面板顶部展示该日节日列表（只读，可悬停详情），任务列表在其下方
 9. 翻月历到未缓存年份时，自动按国补拉该年节日后再展示
+
+---
+
+## 笔记本 Notebook
+
+> 富文本笔记（Tiptap JSON）+ 单归属文件夹 + 跨夹多标签 + 图片 URL。
+
+### 数据模型
+
+#### Notebook
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| id | String (cuid) | 主键 |
+| title | String | 标题 |
+| content | Json | Tiptap 文档 JSON（图片节点只存 URL） |
+| plainText | Text | 从 content 抽取的纯文本，列表预览与搜索 |
+| isPinned | Boolean | 是否置顶，默认 false |
+| folderId | String? | 所属文件夹；`null` = 未分类；删除文件夹时 SetNull |
+| createdAt / updatedAt | DateTime | 时间戳 |
+
+索引：`(isPinned, updatedAt)`、`updatedAt`、`folderId`
+
+#### NotebookFolder（期次 A：扁平；parentId 预留）
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| id | String (cuid) | 主键 |
+| name | String | 文件夹名称 |
+| color | String | 莫兰迪色（默认 `#A8B5A2`），用于导航实心文件夹图标与图谱节点着色 |
+| parentId | String? | 父夹；期次 A 创建时固定 null |
+| sort | Int | 排序 |
+| createdAt / updatedAt | DateTime | 时间戳 |
+
+删除规则：有子夹或仍有笔记时禁止删除。
+
+#### NotebookTag（多对多中间表）
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| notebookId | String | 关联 Notebook，级联删除 |
+| tagId | String | 关联 Tag（`type=notebook`），级联删除 |
+
+主键：`(notebookId, tagId)`
+
+#### NotebookLink（双向链接边表）
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| id | String (cuid) | 主键 |
+| fromId | String | 源笔记（正文含 notebookLink） |
+| toId | String | 目标笔记 |
+| createdAt | DateTime | 创建时间 |
+
+- 唯一：`(fromId, toId)`；索引：`toId`
+- 源/目标笔记删除时级联删边
+- **保存正文时重建**出站边（跳过自链与不存在的 id）
+
+#### Tag 扩展
+- `type` 取值新增 `notebook`（与 `checklist` 隔离）
+- Tag 增加 `notebookTags` 关联
+
+### 文件夹接口
+| 方法 | 路径 | 说明 |
+|------|------|------|
+| GET | `/api/notebook-folders` | 列表（含 `notebookCount`、`color`） |
+| POST | `/api/notebook-folders` | 创建（body: name, color?, sort?） |
+| PUT | `/api/notebook-folders/:id` | 重命名 / 改颜色 / 改排序 |
+| DELETE | `/api/notebook-folders/:id` | 空夹才可删 |
+
+`color` 须为 10 种莫兰迪色之一（与标签马卡龙色板分离）。
+
+### 笔记接口
+| 方法 | 路径 | 说明 |
+|------|------|------|
+| GET | `/api/notebooks` | 分页列表（不含 content；plainText 截断约 200 字） |
+| GET | `/api/notebooks/:id` | 详情（含完整 content + tags + folder） |
+| GET | `/api/notebooks/:id/backlinks` | 反向链接列表（链到本文的笔记） |
+| GET | `/api/notebooks/graph` | 双向链接图谱（nodes + edges） |
+| POST | `/api/notebooks/ensure-by-title` | 按标题查找或创建笔记（一键建链） |
+| POST | `/api/notebooks` | 创建 |
+| PUT | `/api/notebooks/:id` | 更新（可改标题/正文/标签/文件夹/置顶；正文变更时重建链接边） |
+| DELETE | `/api/notebooks/:id` | 删除 |
+
+#### 图谱响应 data
+```json
+{
+  "nodes": [{
+    "id": "...",
+    "title": "...",
+    "isPinned": false,
+    "folderId": null,
+    "folderName": null,
+    "folderColor": null,
+    "snippet": "正文前约 120 字纯文本"
+  }],
+  "edges": [{ "fromId": "...", "toId": "..." }]
+}
+```
+
+图谱前端：节点半径按**入度**（被引用次数）缩放；按分类色填充（未分类固定灰）；滚轮缩放、空白拖动画布、拖节点固定位置；悬停显示标题+摘要。
+
+#### ensure-by-title body
+- `title`（必填）、`folderId?`（可空）
+- 若已存在同标题笔记则直接返回；否则创建空正文笔记
+
+正文 `notebookLink` 节点 attrs：`notebookId` / `title` / `broken` / `pending`。  
+- 打开详情时按存活笔记校正标题；目标不存在则 `broken=true`  
+- `pending=true` 或无 `notebookId`：未创建链接；打开时若标题已存在则自动绑定  
+- 目标笔记改名时，同步更新所有引用方正文中的 `title`
+
+#### 反向链接响应 data
+```json
+{
+  "items": [
+    {
+      "id": "源笔记id",
+      "title": "标题",
+      "snippet": "上下文纯文本（约 120 字，含高亮段）",
+      "snippetParts": [
+        { "text": "前文…", "highlight": false },
+        { "text": "当前笔记标题", "highlight": true },
+        { "text": "…后文", "highlight": false }
+      ],
+      "updatedAt": "ISO8601"
+    }
+  ]
+}
+```
+
+#### 列表 Query
+| 参数 | 说明 |
+|------|------|
+| page / pageSize | 默认 1 / 20，pageSize 最大 100 |
+| keyword | 匹配 title 或 plainText |
+| tagId | 包含该标签的笔记 |
+| folderId | 省略=全部；`uncategorized`=未分类；具体 id=该夹；可与 tagId AND |
+| sortBy | `updatedAt`（默认）/ `createdAt` / `title` |
+| sortOrder | `desc`（默认）/ `asc`；始终先按 `isPinned` 降序 |
+
+#### POST / PUT body 增量
+- `folderId`: string \| null（null / 省略创建时 = 未分类；PUT 传 null 移出文件夹）
+- 其余字段同前（title / content / tagIds / isPinned / expectedUpdatedAt）
+- 正文中的双向链接节点：`{ type: "notebookLink", attrs: { notebookId, title, pending?, broken? } }`
+
+### 图片上传 Upload
+
+> 正文不存 Base64；先上传拿 URL，再写入 Tiptap Image 节点。  
+> 前端上传前会压缩：最长边 2048、优先 WebP（否则 JPEG）质量 0.82；GIF 不重编码。压缩后仍超限则提示失败。
+
+#### 环境变量
+| 变量 | 说明 | 默认 |
+|------|------|------|
+| `UPLOAD_DIR` | 本地上传根目录（相对 backend 或绝对路径） | `uploads` |
+| `UPLOAD_MAX_SIZE` | 后端单文件字节上限 | `5242880`（5MB） |
+| `UPLOAD_BASE_URL` | 返回 URL 前缀（无尾斜杠） | `/uploads/notebooks` |
+| `VITE_UPLOAD_MAX_SIZE` | 前端压缩后校验上限，须与后端一致 | `5242880`（5MB） |
+
+#### 接口
+| 方法 | 路径 | 说明 |
+|------|------|------|
+| POST | `/api/uploads` | `multipart/form-data`，字段名 `file` |
+
+#### 响应 data
+```json
+{
+  "url": "/uploads/notebooks/{uuid}.webp",
+  "filename": "{uuid}.webp",
+  "originalName": "photo.webp",
+  "size": 12345,
+  "mimeType": "image/webp"
+}
+```
+
+#### 约束
+- 仅允许：`image/jpeg`、`image/png`、`image/webp`、`image/gif`
+- 前端：`src/lib/compress-image.ts`（插图/粘贴/拖拽共用）
+- 文件写入 `{UPLOAD_DIR}/notebooks/`，以 UUID 重命名
+- 静态访问前缀 `/uploads`（不在 `/api` 下）；开发环境 Vite 代理 `/uploads`
+
+#### 后端文件
+- `src/modules/upload/upload.module.ts`
+- `src/modules/upload/upload.controller.ts`
+- `src/modules/upload/upload.service.ts`
+- `src/modules/upload/upload.types.ts`
+- `main.ts`：`useStaticAssets` 挂载上传目录
+
+### 笔记本后端文件
+- `src/modules/notebook/`（CRUD + 反向链接 + 图谱 + ensure-by-title）
+- `src/modules/notebook/notebook-link.util.ts`（保存时重建边 / 改名同步标题 / 打开时解析死链与 pending）
+- `src/modules/notebook/notebook-backlink.util.ts`（反链上下文高亮片段）
+- `src/modules/notebook/notebook-mapper.util.ts`（详情映射与链接校正）
+- `src/modules/notebook/notebook-graph.util.ts`（图谱数据）
+- `src/modules/notebook/notebook-validate.util.ts`（标签/分类校验）
+- `src/modules/notebook-folder/`（文件夹 CRUD）
+- `src/common/utils/tiptap-plain-text.ts`
+- `src/common/utils/tiptap-notebook-links.ts`
+
+### 前端
+| 层级 | 路径 | 说明 |
+|------|------|------|
+| 路由/菜单 | `/notebooks`、`/notebooks/graph`，菜单名「笔记本」 | `App.tsx` / `MainLayout.tsx` |
+| 页面 | `NotebookPage` / `NotebookGraphPage` | 编辑页；力导向图谱页 |
+| 业务组件 | `Notebook*` / `NotebookBacklinks` / `NotebookLinkSuggestionList` / `NotebookGraphCanvas` / `NotebookFolderFormModal` / `NotebookExcelImportModal` | 双向链接 + 图谱 + 分类选色 + Excel 导入 |
+| Hook | `use-notebook.ts` / `use-notebook-list.ts` / `use-notebook-backlinks.ts` | |
+| Service | `notebook.ts`（含 `getGraph` / `ensureByTitle`）等 | |
+| 工具 | `notebook-link-extension.ts` / `notebook-excel.ts` | `NotebookLink`；xlsx→Tiptap Table |
+| 类型 | `src/types/api.ts` | Notebook* / Graph* / Ensure* |
+
+### 页面交互
+1. 左栏分类：全部 / 未分类 / 自定义分类（新建、编辑可配莫兰迪色、删除）；点击筛选；**实心文件夹图标**按分类色显示
+2. 左栏标签：全部标签 / 自定义标签（新建、编辑、删除）；点击筛选；可与分类叠加
+3. 右栏：所属分类（单选可清空）+ 多标签 + 置顶 + Tiptap
+4. 在某分类下「新建」时，新笔记默认归属当前分类（全部/未分类则不归属）
+5. 自动保存：停止编辑 2s 防抖；连续编辑满 30s 强制保存；切标签页立即保存；关闭页用 fetch keepalive（PUT）；无变更跳过请求；右上角显示 saving... / 已保存 HH:mm
+6. Tiptap：字体颜色、高亮、H1–H9、粘贴/拖拽压缩上传图片；**表格**（插入空表可自定义行列；单元格右键可插入自定义行数/列数并删除；工具栏田字图标下拉选无框线/所有框线/外侧/粗匣/全表及单边框线；导入 Excel 静态值；横向滚动；Excel 上限 200×40）
+7. 双向链接（期次 A）：输入 `[[` 或工具栏「笔记链接」搜索已有笔记插入；正文只显示笔记名（不显示 `[[`）；点击跳转；底部展示反向链接；保存时同步边表
+8. 双向链接（期次 B）：死链灰显删除线；改名同步引用标题；反链上下文高亮当前标题
+9. 双向链接（期次 C）：`[[新标题]]` 可选「创建」插入 pending 链接，点击一键建笔记；左上角「图谱」进入力导向视图
+10. 左栏列表分页：每页 20 条；底部「加载更多」追加；筛选/搜索时重置为第 1 页
+11. 标签索引贴：新建/编辑可选 10 种**马卡龙色**；列表左侧显示彩色索引贴；每篇最多 4 个标签
+12. 图谱视觉：入度定节点大小；按**莫兰迪分类色**着色（未分类灰）；滚轮缩放 / 空白平移 / 拖节点固定；悬停标题+摘要；顶部分类图例
+
+### 实现进度
+1. ✅ Prisma 模型（`notebooks` / `notebook_tags`）
+2. ✅ Upload 模块（本地盘插图）
+3. ✅ Notebook CRUD 接口
+4. ✅ 前端左右栏 + Tiptap
+5. ✅ 期次 A：扁平分类（folder）+ `folderId` + 左栏筛选
+6. ✅ 分类编辑 + 标签增删改查
+7. ✅ 双向链接期次 A（`notebook_links` + `[[` 插入 + 反向链接列表）
+8. ✅ 双向链接期次 B（死链样式 / 改名同步标题 / 反链上下文高亮）
+9. ✅ 双向链接期次 C（pending 一键建笔记 + 图谱视图）
+10. ✅ 左栏列表「加载更多」分页
+11. ✅ 标签马卡龙色索引贴 + 每笔记最多 4 标签
+12. ✅ 分类莫兰迪色（实心文件夹图标）+ 图谱入度/着色/缩放平移/悬停摘要
+13. ✅ 笔记内表格 + Excel 导入（静态值，轻量方案）
+
+---
+
+## 外贸资讯 Trade News
+
+> 一期 MVP：官方 RSS（主）+ 可选 GNews → 每日 9:00（Asia/Shanghai）拉取 → URL 去重 → 规则筛选打标 → 列表筛选。  
+> 已扩展：包材/海关/检测分类；国内相关源 China Briefing、WTO、中国贸易救济信息网（HTML）。  
+> 设计文档：`doc/外贸咨询设计.md` / `doc/新增渠道.md`
+
+### 数据模型
+
+#### TradeNews（`trade_news`）
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| id | String (cuid) | 主键 |
+| source | String | `us-commerce-news` / `us-ita-tradeology` / `eu-trade-news` / `cn-china-briefing` / `wto-news` / `cn-cacs` / `gnews` |
+| title | String | 标题，最长 500 |
+| summary | Text? | 摘要（截断约 2000 字，去 HTML） |
+| url | Text | 原文链接（规范化后） |
+| urlHash | String | 规范化 URL 的 SHA256，唯一 |
+| topic | String | `packaging` / `customs` / `inspection` / `tariff` / `sanction` / `trade-remedy` / `logistics` / `policy` / `other` |
+| publishedAt | DateTime? | 源发布时间 |
+| fetchedAt | DateTime | 入库时间 |
+| createdAt / updatedAt | DateTime | 时间戳 |
+
+#### TradeNewsSyncLog（`trade_news_sync_logs`）
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| id | String | 主键 |
+| trigger | String | `cron` / `manual` |
+| startedAt / finishedAt | DateTime | 起止 |
+| status | String | `running` / `success` / `partial` / `failed` |
+| summary | Json | 各源 `{ fetched, inserted, skipped, filtered, error? }` |
+
+### 接口
+| 方法 | 路径 | 说明 |
+|------|------|------|
+| GET | `/api/trade-news` | 分页列表（topic/source/keyword/start/end） |
+| GET | `/api/trade-news/meta` | 主题与来源筛选项 |
+| GET | `/api/trade-news/sync/latest` | 最近一次同步日志 |
+| GET | `/api/trade-news/:id` | 单条详情 |
+| POST | `/api/trade-news/sync` | 手动同步（可选 body.sources） |
+
+### 环境变量
+| 变量 | 说明 | 默认 |
+|------|------|------|
+| `TRADE_NEWS_CRON_ENABLED` | 是否启用定时 | `true` |
+| `TRADE_NEWS_CRON` | Cron 表达式 | `0 9 * * *` |
+| `TRADE_NEWS_TZ` | 时区 | `Asia/Shanghai` |
+| `TRADE_NEWS_GNEWS_ENABLED` | 是否拉 GNews | `false` |
+| `GNEWS_API_KEY` | GNews Key | 空 |
+| `TRADE_NEWS_GNEWS_QUERY` | 搜索词 | tariff/sanctions 等 |
+| `TRADE_NEWS_RSS_US_COMMERCE` | 美国商务部 RSS | 默认空（常 403，跳过） |
+| `TRADE_NEWS_RSS_US_ITA` | 美国贸易 RSS | `https://www.trade.gov/rss.xml` |
+| `TRADE_NEWS_RSS_EU_TRADE` | 欧盟贸易 News RSS | newsroom trade feed |
+| `TRADE_NEWS_RSS_CN_CHINA_BRIEFING` | China Briefing RSS | china-briefing.com/feed |
+| `TRADE_NEWS_RSS_WTO` | WTO 新闻 RSS | wto.org latest_news_e.xml |
+| `TRADE_NEWS_HTML_CN_CACS` | 中国贸易救济信息网列表页 | cacs 出口应诉公告页 |
+| `TRADE_NEWS_TITLE_SIMILARITY_THRESHOLD` | 标题相似度阈值（0~1） | `0.92` |
+| `TRADE_NEWS_TITLE_DEDUP_DAYS` | 标题去重回溯天数（按 fetchedAt） | `30` |
+
+### 后端文件
+- `src/modules/trade-news/`（controller / service / sync.service / scheduler / types / dto）
+- `sources/rss.source.ts`、`sources/gnews.source.ts`、`sources/html-list.source.ts`
+- `util/url-normalize.ts`、`util/topic-rules.ts`、`util/title-similarity.ts`
+
+### 前端
+| 层级 | 路径 | 说明 |
+|------|------|------|
+| 路由/菜单 | `/trade-news`，菜单「外贸资讯」；旧 `/news` 重定向 | `App.tsx` / `MainLayout.tsx` |
+| 页面 | `TradeNewsPage.tsx` | 筛选 + 列表 + 立即同步 |
+| Hook | `use-trade-news.ts` | 加载 / 筛选 / 同步 |
+| Service | `services/trade-news.ts` | list / meta / sync / getLatestSync |
+| 类型 | `types/api.ts` | TradeNews* |
+
+### 页面交互
+1. 主题 / 来源 Select + 关键词搜索
+2. 列表展示标题（外链）、主题/来源标签、摘要两行、发布时间
+3. 「立即同步」写入 SyncLog 并 Toast 新增条数；单源失败为 partial
+4. 空列表引导手动同步
+
+### 去重策略
+1. URL 规范化后 SHA256 唯一约束
+2. 标题：近 N 天稿 + 本批已插入，做规范化完全匹配或 Dice（bigram）相似度 ≥ 阈值则跳过（计入 skipped）
+3. 仅影响新入库；历史已重复条目不自动清理
+
+### 实现进度
+1. ✅ Prisma `trade_news` / `trade_news_sync_logs`
+2. ✅ RSS + 可选 GNews 拉取与 URL 去重
+3. ✅ 规则筛选 + 单主题打标
+4. ✅ 列表 / meta / sync 接口 + 每日 9:00 Cron
+5. ✅ 前端页面与菜单
+6. ✅ 标题相似度去重（新入库）
+7. ✅ 分类扩展 packaging / customs / inspection
+8. ✅ 国内相关源：China Briefing、WTO、中国贸易救济信息网（HTML）

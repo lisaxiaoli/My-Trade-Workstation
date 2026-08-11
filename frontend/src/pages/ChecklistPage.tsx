@@ -1,4 +1,4 @@
-﻿import { useEffect, type ReactElement, type ReactNode } from 'react';
+﻿import { useEffect, type ReactElement } from 'react';
 import {
   Button,
   Empty,
@@ -8,17 +8,20 @@ import {
   Select,
   Spin,
   Tabs,
-  Typography,
 } from 'antd';
-import type { FormListFieldData } from 'antd/es/form/FormList';
+import { PlusOutlined } from '@ant-design/icons';
 import {
-  DeleteOutlined,
-  MinusCircleOutlined,
-  PlusOutlined,
-} from '@ant-design/icons';
+  ChecklistFieldsEditor,
+  type ChecklistFieldFormValue,
+} from '@/components/business/ChecklistFieldsEditor';
 import { ChecklistModuleCard } from '@/components/business/ChecklistModuleCard';
 import { useChecklist, type ChecklistGroup } from '@/hooks/use-checklist';
-import type { CreateChecklistDto, Tag as TagType, UpdateChecklistModuleDto } from '@/types/api';
+import type {
+  ChecklistCheckPoint,
+  CreateChecklistDto,
+  Tag as TagType,
+  UpdateChecklistModuleDto,
+} from '@/types/api';
 
 const TAG_COLORS = [
   'blue',
@@ -36,25 +39,37 @@ function getTagColor(tag: TagType, tags: TagType[]): string {
   return TAG_COLORS[index >= 0 ? index % TAG_COLORS.length : 0];
 }
 
-interface CreateFieldFormValue {
-  fieldName: string;
-  checkPoints: string[];
-}
-
-interface EditFieldFormValue extends CreateFieldFormValue {
-  id?: string;
+function emptyPoint(): ChecklistCheckPoint {
+  return { text: '', important: false };
 }
 
 interface CreateFormValues {
   tagId: string;
   moduleName: string;
-  fields: CreateFieldFormValue[];
+  fields: ChecklistFieldFormValue[];
 }
 
 interface EditFormValues {
   tagId: string;
   moduleName: string;
-  fields: EditFieldFormValue[];
+  fields: ChecklistFieldFormValue[];
+}
+
+function normalizeFields(
+  fields: ChecklistFieldFormValue[],
+): Array<{ id?: string; fieldName: string; checkPoints: ChecklistCheckPoint[] }> {
+  return fields
+    .map((field) => ({
+      id: field.id,
+      fieldName: field.fieldName.trim(),
+      checkPoints: (field.checkPoints ?? [])
+        .map((point) => ({
+          text: (point?.text ?? '').trim(),
+          important: point?.important === true,
+        }))
+        .filter((point) => point.text.length > 0),
+    }))
+    .filter((field) => field.fieldName.length > 0);
 }
 
 export function ChecklistPage(): ReactElement {
@@ -76,6 +91,7 @@ export function ChecklistPage(): ReactElement {
     deleteModule,
     deleteField,
     deleteCheckPoint,
+    toggleCheckPointImportant,
   } = useChecklist();
 
   const [form] = Form.useForm<CreateFormValues>();
@@ -86,7 +102,7 @@ export function ChecklistPage(): ReactElement {
       form.setFieldsValue({
         tagId: activeTagId === 'all' ? undefined : activeTagId,
         moduleName: '',
-        fields: [{ fieldName: '', checkPoints: [''] }],
+        fields: [{ fieldName: '', checkPoints: [emptyPoint()] }],
       });
     }
   }, [createOpen, activeTagId, form]);
@@ -99,7 +115,13 @@ export function ChecklistPage(): ReactElement {
         fields: editGroup.items.map((item) => ({
           id: item.id,
           fieldName: item.fieldName,
-          checkPoints: item.checkPoints.length > 0 ? item.checkPoints : [''],
+          checkPoints:
+            item.checkPoints.length > 0
+              ? item.checkPoints.map((point) => ({
+                  text: point.text,
+                  important: point.important,
+                }))
+              : [emptyPoint()],
         })),
       });
     }
@@ -107,19 +129,10 @@ export function ChecklistPage(): ReactElement {
 
   const handleSubmit = async (): Promise<void> => {
     const values = await form.validateFields();
-    const fields = values.fields
-      .map((field) => ({
-        fieldName: field.fieldName.trim(),
-        checkPoints: field.checkPoints
-          .map((item) => item.trim())
-          .filter((item) => item.length > 0),
-      }))
-      .filter((field) => field.fieldName.length > 0);
+    const fields = normalizeFields(values.fields);
 
     if (fields.length === 0) {
-      form.setFields([
-        { name: 'fields', errors: ['至少添加1个字段'] },
-      ]);
+      form.setFields([{ name: 'fields', errors: ['至少添加1个字段'] }]);
       return;
     }
 
@@ -135,7 +148,7 @@ export function ChecklistPage(): ReactElement {
     const dto: CreateChecklistDto = {
       tagId: values.tagId,
       moduleName: values.moduleName.trim(),
-      fields,
+      fields: fields.map(({ fieldName, checkPoints }) => ({ fieldName, checkPoints })),
     };
 
     const ok = await createChecklist(dto);
@@ -150,20 +163,10 @@ export function ChecklistPage(): ReactElement {
     }
 
     const values = await editForm.validateFields();
-    const fields = values.fields
-      .map((field) => ({
-        id: field.id,
-        fieldName: field.fieldName.trim(),
-        checkPoints: field.checkPoints
-          .map((item) => item.trim())
-          .filter((item) => item.length > 0),
-      }))
-      .filter((field) => field.fieldName.length > 0);
+    const fields = normalizeFields(values.fields);
 
     if (fields.length === 0) {
-      editForm.setFields([
-        { name: 'fields', errors: ['至少保留1个字段'] },
-      ]);
+      editForm.setFields([{ name: 'fields', errors: ['至少保留1个字段'] }]);
       return;
     }
 
@@ -193,111 +196,6 @@ export function ChecklistPage(): ReactElement {
   const openEditModal = (group: ChecklistGroup): void => {
     setEditGroup(group);
   };
-
-  const renderFieldList = (
-    fields: FormListFieldData[],
-    add: (defaultValue?: CreateFieldFormValue | EditFieldFormValue) => void,
-    remove: (index: number | number[]) => void,
-    errors: ReactNode[],
-    showFieldId = false,
-  ): ReactElement => (
-    <div className="flex flex-col gap-3">
-      <Typography.Text strong>字段列表</Typography.Text>
-      {fields.map((field) => (
-        <div
-          key={field.key}
-          className="rounded-lg border border-gray-200 bg-gray-50 p-3"
-        >
-          <div className="mb-2 flex items-center justify-between">
-            <Typography.Text type="secondary">
-              字段 {field.name + 1}
-            </Typography.Text>
-            {fields.length > 1 ? (
-              <Button
-                type="text"
-                danger
-                size="small"
-                icon={<DeleteOutlined />}
-                onClick={() => remove(field.name)}
-              >
-                移除字段
-              </Button>
-            ) : null}
-          </div>
-
-          {showFieldId ? (
-            <Form.Item name={[field.name, 'id']} hidden>
-              <Input />
-            </Form.Item>
-          ) : null}
-
-          <Form.Item
-            name={[field.name, 'fieldName']}
-            label="字段名"
-            rules={[{ required: true, message: '请输入字段名' }]}
-          >
-            <Input placeholder="例如：单价 / 收件人" maxLength={100} />
-          </Form.Item>
-
-          <Form.List
-            name={[field.name, 'checkPoints']}
-            rules={[
-              {
-                validator: async (_, value: string[] | undefined) => {
-                  if (!value || value.length < 1) {
-                    return Promise.reject(new Error('至少填写1条检查要点'));
-                  }
-                  return Promise.resolve();
-                },
-              },
-            ]}
-          >
-            {(pointFields, pointOps, pointMeta) => (
-              <div className="flex flex-col gap-2">
-                <Typography.Text>检查要点</Typography.Text>
-                {pointFields.map((pointField) => (
-                  <div key={pointField.key} className="flex items-center gap-2">
-                    <Form.Item
-                      {...pointField}
-                      name={pointField.name}
-                      rules={[{ required: true, message: '请输入检查要点' }]}
-                      className="mb-0 flex-1"
-                    >
-                      <Input placeholder="请输入检查要点" />
-                    </Form.Item>
-                    {pointFields.length > 1 ? (
-                      <MinusCircleOutlined
-                        className="text-gray-400 hover:text-red-500"
-                        onClick={() => pointOps.remove(pointField.name)}
-                      />
-                    ) : null}
-                  </div>
-                ))}
-                <Button
-                  type="dashed"
-                  size="small"
-                  onClick={() => pointOps.add('')}
-                  icon={<PlusOutlined />}
-                >
-                  添加检查要点
-                </Button>
-                <Form.ErrorList errors={pointMeta.errors} />
-              </div>
-            )}
-          </Form.List>
-        </div>
-      ))}
-      <Button
-        type="dashed"
-        block
-        icon={<PlusOutlined />}
-        onClick={() => add({ fieldName: '', checkPoints: [''] })}
-      >
-        添加字段
-      </Button>
-      <Form.ErrorList errors={errors} />
-    </div>
-  );
 
   return (
     <div className="flex flex-col gap-4">
@@ -335,6 +233,9 @@ export function ChecklistPage(): ReactElement {
                 }}
                 onDeleteCheckPoint={(id, index) => {
                   void deleteCheckPoint(id, index);
+                }}
+                onToggleImportant={(id, index) => {
+                  void toggleCheckPointImportant(id, index);
                 }}
               />
             ))}
@@ -380,7 +281,7 @@ export function ChecklistPage(): ReactElement {
             name="fields"
             rules={[
               {
-                validator: async (_, value: CreateFieldFormValue[] | undefined) => {
+                validator: async (_, value: ChecklistFieldFormValue[] | undefined) => {
                   if (!value || value.length < 1) {
                     return Promise.reject(new Error('至少添加1个字段'));
                   }
@@ -389,9 +290,14 @@ export function ChecklistPage(): ReactElement {
               },
             ]}
           >
-            {(fields, { add, remove }, { errors }) =>
-              renderFieldList(fields, add, remove, errors)
-            }
+            {(fields, { add, remove }, { errors }) => (
+              <ChecklistFieldsEditor
+                fields={fields}
+                add={add}
+                remove={remove}
+                errors={errors}
+              />
+            )}
           </Form.List>
         </Form>
       </Modal>
@@ -434,7 +340,7 @@ export function ChecklistPage(): ReactElement {
             name="fields"
             rules={[
               {
-                validator: async (_, value: EditFieldFormValue[] | undefined) => {
+                validator: async (_, value: ChecklistFieldFormValue[] | undefined) => {
                   if (!value || value.length < 1) {
                     return Promise.reject(new Error('至少保留1个字段'));
                   }
@@ -443,9 +349,15 @@ export function ChecklistPage(): ReactElement {
               },
             ]}
           >
-            {(fields, { add, remove }, { errors }) =>
-              renderFieldList(fields, add, remove, errors, true)
-            }
+            {(fields, { add, remove }, { errors }) => (
+              <ChecklistFieldsEditor
+                fields={fields}
+                add={add}
+                remove={remove}
+                errors={errors}
+                showFieldId
+              />
+            )}
           </Form.List>
         </Form>
       </Modal>

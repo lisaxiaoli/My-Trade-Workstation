@@ -3,3 +3,7 @@ dist/
 .env
 *.db
 .DS_Store
+uploads/
+!uploads/.gitkeep
+backend/uploads/
+!backend/uploads/.gitkeep

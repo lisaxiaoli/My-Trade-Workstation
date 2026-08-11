@@ -5,6 +5,10 @@ import { TagModule } from './modules/tag/tag.module';
 import { ChecklistModule } from './modules/checklist/checklist.module';
 import { CalendarTaskModule } from './modules/calendar-task/calendar-task.module';
 import { HolidayModule } from './modules/holiday/holiday.module';
+import { UploadModule } from './modules/upload/upload.module';
+import { NotebookModule } from './modules/notebook/notebook.module';
+import { NotebookFolderModule } from './modules/notebook-folder/notebook-folder.module';
+import { TradeNewsModule } from './modules/trade-news/trade-news.module';
 
 @Module({
   imports: [
@@ -17,6 +21,10 @@ import { HolidayModule } from './modules/holiday/holiday.module';
     ChecklistModule,
     CalendarTaskModule,
     HolidayModule,
+    UploadModule,
+    NotebookModule,
+    NotebookFolderModule,
+    TradeNewsModule,
   ],
 })
 export class AppModule {}

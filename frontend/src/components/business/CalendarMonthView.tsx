@@ -16,7 +16,7 @@ interface CalendarMonthViewProps {
   onPanelChange: (date: Dayjs) => void;
 }
 
-const MAX_VISIBLE = 3;
+const MAX_TASK_ROWS = 4;
 const YEAR_RANGE = 10;
 
 const MONTH_OPTIONS = Array.from({ length: 12 }, (_, index) => ({
@@ -102,8 +102,6 @@ export function CalendarMonthView({
           return null;
         }
 
-        const visible = tasks.slice(0, MAX_VISIBLE);
-        const rest = tasks.length - visible.length;
         const isOutsideMonth = current.month() !== panelMonth.month();
 
         return (
@@ -119,9 +117,16 @@ export function CalendarMonthView({
                 </div>
               </HolidayHoverTip>
             ) : null}
-            {visible.length > 0 ? (
-              <ul className="m-0 list-none space-y-0.5 p-0">
-                {visible.map((task) => (
+            {tasks.length > 0 ? (
+              <ul
+                className={`calendar-day-tasks m-0 list-none space-y-0.5 p-0 ${
+                  tasks.length > MAX_TASK_ROWS ? 'calendar-day-tasks--scroll' : ''
+                }`}
+                onWheel={(event) => {
+                  event.stopPropagation();
+                }}
+              >
+                {tasks.map((task) => (
                   <li
                     key={task.id}
                     className="truncate rounded px-1 text-[11px] leading-5"
@@ -136,9 +141,6 @@ export function CalendarMonthView({
                     {task.title}
                   </li>
                 ))}
-                {rest > 0 ? (
-                  <li className="px-1 text-[11px] text-slate-400">+{rest} 更多</li>
-                ) : null}
               </ul>
             ) : null}
           </div>

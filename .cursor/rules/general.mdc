@@ -39,7 +39,7 @@ alwaysApply: true
 
 ## 通用开发原则
 - DRY：新建工具函数前先检查已有同类函数，有则修改不新建
-- KISS：单个文件不超过 300 行，超过则拆分
+- KISS：保持简单，不过度设计，后端文件不超过 300 行，超过则拆分;前端文件不超过 500 行，超过则拆分，拆分优先提取自定义 Hook，其次提取子组件
 - 文件命名：kebab-case（api-client.ts），组件命名：PascalCase（SupplierTable.tsx）
 - 注释用中文，复杂逻辑加注释，简单代码不需要
 - 异常处理：正确处理边缘情况和错误，提供有用的错误信息
@@ -47,3 +47,6 @@ alwaysApply: true
 ## git 操作
 - 完成功能后 commit，message 简洁
 - 格式：feat: 新功能 / fix: 修复 / refactor: 重构 / style: 样式 / chore: 杂项
+
+## 依赖管理
+- 安装依赖时区分运行时依赖和类型声明：@types/xxx 仅为 TypeScript 类型定义，必须同时安装对应的运行时包 xxx

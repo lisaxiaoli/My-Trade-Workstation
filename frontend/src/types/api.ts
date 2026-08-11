@@ -20,6 +20,7 @@ export interface Tag {
   id: string;
   name: string;
   type: string;
+  color: string;
   sort: number;
   createdAt: string;
 }
@@ -27,24 +28,37 @@ export interface Tag {
 export interface CreateTagDto {
   name: string;
   type: string;
+  color?: string;
+  sort?: number;
+}
+
+export interface UpdateTagDto {
+  name?: string;
+  color?: string;
   sort?: number;
 }
 
 // ========== 检查清单 ==========
+
+export interface ChecklistCheckPoint {
+  text: string;
+  /** 关键要点；每个字段最多 2 条 */
+  important: boolean;
+}
 
 export interface Checklist {
   id: string;
   tagId: string;
   moduleName: string;
   fieldName: string;
-  checkPoints: string[];
+  checkPoints: ChecklistCheckPoint[];
   createdAt: string;
   tag: Tag;
 }
 
 export interface ChecklistFieldDto {
   fieldName: string;
-  checkPoints: string[];
+  checkPoints: ChecklistCheckPoint[];
 }
 
 export interface UpdateChecklistFieldDto extends ChecklistFieldDto {
@@ -223,23 +237,223 @@ export interface CreateTodoDto {
   dueAt?: string;
 }
 
-// ========== 资讯 ==========
+// ========== 笔记本 ==========
 
-export interface News {
+/** Tiptap 文档 JSON（根节点 type=doc） */
+export type TiptapDoc = Record<string, unknown>;
+
+export interface NotebookTagSummary {
   id: string;
-  title: string;
-  summary: string | null;
-  content: string | null;
-  source: string | null;
-  publishedAt: string | null;
+  name: string;
+  type: string;
+  color: string;
+  sort: number;
+}
+
+export interface NotebookFolderSummary {
+  id: string;
+  name: string;
+  color: string;
+}
+
+export interface NotebookFolder {
+  id: string;
+  name: string;
+  color: string;
+  parentId: string | null;
+  sort: number;
+  notebookCount: number;
   createdAt: string;
   updatedAt: string;
 }
 
-export interface CreateNewsDto {
+export interface NotebookListItem {
+  id: string;
   title: string;
-  summary?: string;
-  content?: string;
+  plainText: string;
+  isPinned: boolean;
+  folderId: string | null;
+  folder: NotebookFolderSummary | null;
+  createdAt: string;
+  updatedAt: string;
+  tags: NotebookTagSummary[];
+}
+
+export interface NotebookDetail {
+  id: string;
+  title: string;
+  content: TiptapDoc;
+  plainText: string;
+  isPinned: boolean;
+  folderId: string | null;
+  folder: NotebookFolderSummary | null;
+  createdAt: string;
+  updatedAt: string;
+  tags: NotebookTagSummary[];
+}
+
+export interface NotebookListResult {
+  items: NotebookListItem[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+export interface NotebookBacklinkItem {
+  id: string;
+  title: string;
+  snippet: string;
+  snippetParts: Array<{ text: string; highlight: boolean }>;
+  updatedAt: string;
+}
+
+export interface NotebookBacklinkListResult {
+  items: NotebookBacklinkItem[];
+}
+
+export interface NotebookGraphNode {
+  id: string;
+  title: string;
+  isPinned: boolean;
+  folderId: string | null;
+  folderName: string | null;
+  folderColor: string | null;
+  snippet: string;
+}
+
+export interface NotebookGraphEdge {
+  fromId: string;
+  toId: string;
+}
+
+export interface NotebookGraphResult {
+  nodes: NotebookGraphNode[];
+  edges: NotebookGraphEdge[];
+}
+
+export interface EnsureNotebookByTitleDto {
+  title: string;
+  folderId?: string | null;
+}
+
+export interface NotebookQuery {
+  page?: number;
+  pageSize?: number;
+  keyword?: string;
+  tagId?: string;
+  folderId?: string;
+  sortBy?: 'updatedAt' | 'createdAt' | 'title';
+  sortOrder?: 'asc' | 'desc';
+}
+
+export interface CreateNotebookDto {
+  title: string;
+  content?: TiptapDoc;
+  tagIds?: string[];
+  isPinned?: boolean;
+  folderId?: string | null;
+}
+
+export interface UpdateNotebookDto {
+  title?: string;
+  content?: TiptapDoc;
+  tagIds?: string[];
+  isPinned?: boolean;
+  folderId?: string | null;
+  expectedUpdatedAt?: string;
+}
+
+export interface CreateNotebookFolderDto {
+  name: string;
+  color?: string;
+  sort?: number;
+}
+
+export interface UpdateNotebookFolderDto {
+  name?: string;
+  color?: string;
+  sort?: number;
+}
+
+export interface UploadImageResult {
+  url: string;
+  filename: string;
+  originalName: string;
+  size: number;
+  mimeType: string;
+}
+
+// ========== 外贸资讯 ==========
+
+export type TradeNewsTopic =
+  | 'packaging'
+  | 'customs'
+  | 'inspection'
+  | 'tariff'
+  | 'sanction'
+  | 'trade-remedy'
+  | 'logistics'
+  | 'policy'
+  | 'other';
+
+export type TradeNewsSourceCode =
+  | 'us-commerce-news'
+  | 'us-ita-tradeology'
+  | 'eu-trade-news'
+  | 'cn-china-briefing'
+  | 'wto-news'
+  | 'cn-cacs'
+  | 'gnews';
+
+export interface TradeNews {
+  id: string;
+  source: string;
+  title: string;
+  summary: string | null;
+  url: string;
+  topic: string;
+  publishedAt: string | null;
+  fetchedAt: string;
+}
+
+export interface TradeNewsQuery extends PaginationQuery {
+  topic?: string;
   source?: string;
-  publishedAt?: string;
+  keyword?: string;
+  start?: string;
+  end?: string;
+  sortBy?: 'publishedAt' | 'fetchedAt';
+}
+
+export interface TradeNewsMetaOption {
+  value: string;
+  label: string;
+}
+
+export interface TradeNewsMeta {
+  topics: TradeNewsMetaOption[];
+  sources: TradeNewsMetaOption[];
+}
+
+export interface TradeNewsSourceResult {
+  fetched: number;
+  inserted: number;
+  skipped: number;
+  filtered: number;
+  error?: string;
+}
+
+export type TradeNewsSyncSummary = Record<string, TradeNewsSourceResult>;
+
+export interface TradeNewsSyncLog {
+  id: string;
+  trigger: string;
+  startedAt: string;
+  finishedAt: string | null;
+  status: string;
+  summary: TradeNewsSyncSummary;
+}
+
+export interface SyncTradeNewsDto {
+  sources?: TradeNewsSourceCode[];
 }

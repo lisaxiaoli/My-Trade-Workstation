@@ -5,10 +5,12 @@ import {
   DownOutlined,
   EditOutlined,
   MinusCircleOutlined,
+  StarFilled,
+  StarOutlined,
   UpOutlined,
 } from '@ant-design/icons';
 import type { ChecklistGroup } from '@/hooks/use-checklist';
-import type { Checklist } from '@/types/api';
+import type { Checklist, ChecklistCheckPoint } from '@/types/api';
 
 const PREVIEW_POINT_LIMIT = 8;
 
@@ -23,9 +25,16 @@ const ACCENT_BY_TAG: Record<string, string> = {
   lime: '#84cc16',
 };
 
+const STAR_COLOR = '#eab308';
+
+interface VisiblePoint {
+  index: number;
+  point: ChecklistCheckPoint;
+}
+
 interface VisibleField {
   item: Checklist;
-  points: Array<{ index: number; text: string }>;
+  points: VisiblePoint[];
 }
 
 interface ChecklistModuleCardProps {
@@ -35,6 +44,7 @@ interface ChecklistModuleCardProps {
   onDeleteModule: (moduleName: string, tagId: string) => void;
   onDeleteField: (id: string) => void;
   onDeleteCheckPoint: (id: string, index: number) => void;
+  onToggleImportant: (id: string, index: number) => void;
 }
 
 function buildVisibleFields(
@@ -48,7 +58,7 @@ function buildVisibleFields(
       totalPoints,
       fields: items.map((item) => ({
         item,
-        points: item.checkPoints.map((text, index) => ({ index, text })),
+        points: item.checkPoints.map((point, index) => ({ index, point })),
       })),
     };
   }
@@ -63,7 +73,7 @@ function buildVisibleFields(
     const take = Math.min(item.checkPoints.length, remaining);
     fields.push({
       item,
-      points: item.checkPoints.slice(0, take).map((text, index) => ({ index, text })),
+      points: item.checkPoints.slice(0, take).map((point, index) => ({ index, point })),
     });
     remaining -= take;
   }
@@ -78,6 +88,7 @@ export function ChecklistModuleCard({
   onDeleteModule,
   onDeleteField,
   onDeleteCheckPoint,
+  onToggleImportant,
 }: ChecklistModuleCardProps): ReactElement {
   const [expanded, setExpanded] = useState(false);
 
@@ -187,12 +198,41 @@ export function ChecklistModuleCard({
               </Popconfirm>
             </div>
             <ul className="m-0 list-none space-y-1.5 p-0 pl-4">
-              {points.map((point) => (
+              {points.map(({ index, point }) => (
                 <li
-                  key={`${item.id}-${point.index}`}
-                  className="group/point flex items-start gap-2 rounded-md px-1.5 py-1 text-[13px] leading-relaxed text-slate-600 transition-colors hover:bg-slate-50"
+                  key={`${item.id}-${index}`}
+                  className={`group/point flex items-start gap-2 rounded-md px-1.5 py-1 text-[13px] leading-relaxed transition-colors ${
+                    point.important
+                      ? 'text-slate-700'
+                      : 'text-slate-600 hover:bg-slate-50'
+                  }`}
+                  style={
+                    point.important
+                      ? { backgroundColor: `${accent}14` }
+                      : undefined
+                  }
                 >
-                  <span className="mt-[7px] h-1 w-1 shrink-0 rounded-full bg-slate-300" />
+                  <button
+                    type="button"
+                    className={`relative mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded transition-colors ${
+                      point.important
+                        ? 'text-amber-500 hover:bg-amber-50'
+                        : 'text-slate-300 hover:bg-slate-100 hover:text-amber-400'
+                    }`}
+                    style={point.important ? { color: STAR_COLOR } : undefined}
+                    title={point.important ? '取消重要' : '标为重要'}
+                    aria-label={point.important ? '取消重要' : '标为重要'}
+                    onClick={() => onToggleImportant(item.id, index)}
+                  >
+                    {point.important ? (
+                      <StarFilled className="text-[12px]" />
+                    ) : (
+                      <>
+                        <span className="absolute left-1/2 top-1/2 h-1 w-1 -translate-x-1/2 -translate-y-1/2 rounded-full bg-slate-300 transition-opacity group-hover/point:opacity-0" />
+                        <StarOutlined className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-[12px] opacity-0 transition-opacity group-hover/point:opacity-100" />
+                      </>
+                    )}
+                  </button>
                   <span className="flex-1 break-words">{point.text}</span>
                   <Popconfirm
                     title="删除该检查要点？"
@@ -204,7 +244,7 @@ export function ChecklistModuleCard({
                     okText="删除"
                     cancelText="取消"
                     okButtonProps={{ danger: true }}
-                    onConfirm={() => void onDeleteCheckPoint(item.id, point.index)}
+                    onConfirm={() => void onDeleteCheckPoint(item.id, index)}
                   >
                     <Button
                       type="text"
@@ -212,6 +252,7 @@ export function ChecklistModuleCard({
                       size="small"
                       className="opacity-0 transition-opacity group-hover/point:opacity-100"
                       icon={<MinusCircleOutlined />}
+                      aria-label="删除要点"
                     />
                   </Popconfirm>
                 </li>
