@@ -8,10 +8,12 @@ import {
   Put,
   Query,
 } from '@nestjs/common';
+import { NotebookAiService } from './notebook-ai.service';
 import { NotebookService } from './notebook.service';
 import { CreateNotebookDto } from './dto/create-notebook.dto';
 import { EnsureNotebookByTitleDto } from './dto/ensure-notebook-by-title.dto';
 import { QueryNotebookDto } from './dto/query-notebook.dto';
+import { StructureNotebookTextDto } from './dto/structure-notebook-text.dto';
 import { UpdateNotebookDto } from './dto/update-notebook.dto';
 import {
   NotebookBacklinkListResult,
@@ -19,10 +21,14 @@ import {
   NotebookGraphResult,
   NotebookListResult,
 } from './notebook.types';
+import type { StructureNotebookTextResult } from './notebook-ai.service';
 
 @Controller('notebooks')
 export class NotebookController {
-  constructor(private readonly notebookService: NotebookService) {}
+  constructor(
+    private readonly notebookService: NotebookService,
+    private readonly notebookAiService: NotebookAiService,
+  ) {}
 
   @Get()
   findAll(@Query() query: QueryNotebookDto): Promise<NotebookListResult> {
@@ -37,6 +43,13 @@ export class NotebookController {
   @Post('ensure-by-title')
   ensureByTitle(@Body() dto: EnsureNotebookByTitleDto): Promise<NotebookDetail> {
     return this.notebookService.ensureByTitle(dto);
+  }
+
+  @Post('ai-structure')
+  aiStructure(
+    @Body() dto: StructureNotebookTextDto,
+  ): Promise<StructureNotebookTextResult> {
+    return this.notebookAiService.structureText(dto.text);
   }
 
   @Get(':id/backlinks')

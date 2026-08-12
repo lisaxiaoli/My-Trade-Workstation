@@ -9,16 +9,17 @@ datasource db {
 
 /// 标签（按 type 区分所属模块）
 model Tag {
-  id           String        @id @default(cuid())
-  name         String        @db.VarChar(100)
-  /// 所属模块标识：checklist | notebook
-  type         String        @db.VarChar(50)
+  id              String           @id @default(cuid())
+  name            String           @db.VarChar(100)
+  /// 所属模块标识：checklist | notebook | prompt-template
+  type            String           @db.VarChar(50)
   /// 索引贴颜色（马卡龙色 hex）；checklist 可用默认色
-  color        String        @default("#F8C8DC") @db.VarChar(20)
-  sort         Int           @default(0)
-  createdAt    DateTime      @default(now())
-  checklists   Checklist[]
-  notebookTags NotebookTag[]
+  color           String           @default("#F8C8DC") @db.VarChar(20)
+  sort            Int              @default(0)
+  createdAt       DateTime         @default(now())
+  checklists      Checklist[]
+  notebookTags    NotebookTag[]
+  promptTemplates PromptTemplate[]
 
   @@index([type])
   @@map("tags")
@@ -199,4 +200,24 @@ model TradeNewsSyncLog {
 
   @@index([startedAt])
   @@map("trade_news_sync_logs")
+}
+
+/// 提示词模板（原文 → {{变量}} 模板化）
+model PromptTemplate {
+  id           String   @id @default(cuid())
+  title        String   @db.VarChar(200)
+  /// 用户粘贴的原始提示词
+  sourceText   String   @db.LongText
+  /// 格式化后的模板正文（含 {{key}}）
+  templateBody String   @db.LongText
+  /// [{ key, label, sample? }]
+  variables    Json
+  tagId        String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  tag          Tag      @relation(fields: [tagId], references: [id])
+
+  @@index([tagId])
+  @@index([updatedAt])
+  @@map("prompt_templates")
 }

@@ -4,6 +4,105 @@
 
 ---
 
+## 提示词模板 Prompt Template
+
+> 主路径：上传截图 → 豆包视觉（Responses API）抽文并自动模板化 → 轻量确认保存。  
+> 兜底：粘贴原文 → AI 自动模板化 / 规则格式化；按分类标签筛选；使用时填参一键复制。
+
+### 数据模型 PromptTemplate
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| id | String (cuid) | 主键 |
+| title | String | 标题 |
+| sourceText | LongText | 原始提示词（粘贴或 OCR 结果） |
+| templateBody | LongText | 格式化后的模板（含 `{{key}}`） |
+| variables | Json | `[{ key, label, sample? }]` |
+| tagId | String | 分类标签（`Tag.type = prompt-template`） |
+| createdAt / updatedAt | DateTime | 时间戳 |
+
+### 默认种子标签（type = prompt-template，马卡龙色）
+1. 询盘回复（天空蓝 `#A8D8EA`）  
+2. 开发信（薄荷绿 `#B8E0D2`）  
+3. 报价分析（蜜桃杏 `#FFCCB6`）  
+4. 合规审查（香芋紫 `#D4C1EC`）  
+
+分类走现有 Tag CRUD（`/api/tags`，`type=prompt-template`），前端支持新建/编辑/删除，颜色选自 10 色马卡龙色板。 
+
+### 环境变量（豆包 / 火山方舟）
+| 变量 | 说明 | 默认 |
+|------|------|------|
+| `ARK_API_KEY` | 火山方舟 API Key | 空（必填才能看图/AI 模板化） |
+| `ARK_BASE_URL` | OpenAI 兼容 Base URL | `https://ark.cn-beijing.volces.com/api/v3` |
+| `ARK_MODEL` | 视觉模型或接入点 ID | `doubao-seed-2-0-lite-260428` |
+
+调用：`POST {ARK_BASE_URL}/responses`，`input_image`（data URL）+ `input_text`。
+
+### 接口
+| 方法 | 路径 | 说明 |
+|------|------|------|
+| GET | `/api/prompt-templates?tagId=` | 列表，可按标签筛 |
+| GET | `/api/prompt-templates/:id` | 详情 |
+| POST | `/api/prompt-templates/extract-from-image` | multipart `file`：看图抽文并自动模板化 |
+| POST | `/api/prompt-templates/auto-format` | body `{ sourceText }`：纯文本 AI 模板化 |
+| POST | `/api/prompt-templates` | 创建 |
+| PUT | `/api/prompt-templates/:id` | 更新 |
+| DELETE | `/api/prompt-templates/:id` | 删除 |
+
+#### 提取 / 自动模板化响应 data
+```json
+{
+  "titleSuggestion": "询盘礼貌回复",
+  "sourceText": "原文…",
+  "templateBody": "……{{customer}}……",
+  "variables": [{ "key": "customer", "label": "客户名", "sample": "Acme" }]
+}
+```
+
+#### POST / PUT body
+```json
+{
+  "title": "必填",
+  "sourceText": "原始提示词",
+  "templateBody": "含 {{customer}} 的模板",
+  "variables": [{ "key": "customer", "label": "客户名", "sample": "Acme" }],
+  "tagId": "prompt-template 类型标签 id"
+}
+```
+
+- `variables[].key`：`/^[a-zA-Z_][a-zA-Z0-9_]*$/`，唯一  
+- `templateBody` 中每个 `{{key}}` 必须在 variables 中声明，反之亦然  
+- 标签删除：若仍被模板引用则拒绝  
+
+### 自动识别规则（前端兜底）
+优先级：已有 `{{key}}` → `「」`/`『』`/`【】` → `"..."`/`'...'` → `[...]`（2–80 字，排除纯数字）
+
+### 后端文件
+- `src/modules/prompt-template/prompt-template.module.ts`
+- `src/modules/prompt-template/prompt-template.controller.ts`
+- `src/modules/prompt-template/prompt-template.service.ts`
+- `src/modules/prompt-template/ark-prompt-extract.service.ts`
+- `src/modules/prompt-template/dto/*`
+
+### 前端
+| 层级 | 路径 | 说明 |
+|------|------|------|
+| 路由/菜单 | `/prompt-templates`，菜单「提示词模板」 | `App.tsx` / `MainLayout.tsx` |
+| 页面 | `src/pages/PromptTemplatePage.tsx` | Tabs + 卡片墙 + 新建/编辑/使用 |
+| 业务组件 | `PromptTemplateCard` / `PromptTemplateFormModal` / `PromptTemplateUseModal` | 列表卡、看图提取、填参复制 |
+| Hook | `src/hooks/use-prompt-template.ts` | 加载 / CRUD / 分类创建 |
+| Service | `src/services/prompt-template.ts` | CRUD + extractFromImage + autoFormat |
+| 工具 | `src/lib/format-prompt-template.ts` | 规则识别、标变量、填参渲染 |
+| 类型 | `src/types/api.ts` | PromptTemplate* / ExtractedPromptTemplate |
+
+### 页面交互
+1. 顶部说明 +「从图片新建 / 粘贴新建」
+2. 分类筛选区独立卡片：Tabs 彩色圆点；右侧「新建分类 / 分类管理」与筛选条留白分隔；选中某分类时可「编辑当前分类」
+3. 「分类管理」弹窗列出全部分类，逐条编辑名称/马卡龙色或删除
+4. 新建：上传截图 → 豆包自动填表 → 选分类保存；也可粘贴后 AI/规则模板化
+5. 使用：填变量预览并复制；卡片展示分类色点与马卡龙标签
+
+---
+
 ## 供应商评估 Supplier Assessment
 
 > 菜单入口为单一页面「供应商评估」，后续接入供应商管理与评估流程。
@@ -23,7 +122,7 @@
 |------|------|------|
 | id | String (cuid) | 主键 |
 | name | String | 标签名称 |
-| type | String | 所属模块标识，自查清单固定 `checklist`，笔记本固定 `notebook` |
+| type | String | 所属模块标识：`checklist` / `notebook` / `prompt-template` |
 | color | String | 索引贴颜色（马卡龙 hex，默认 `#F8C8DC`） |
 | sort | Int | 排序 |
 | createdAt | DateTime | 创建时间 |
@@ -42,7 +141,7 @@
 | GET | `/api/tags?type=` | 按类型获取标签列表 |
 | POST | `/api/tags` | 新建标签（body: name, type, color?, sort?） |
 | PUT | `/api/tags/:id` | 更新名称/颜色/排序（body: name?, color?, sort?） |
-| DELETE | `/api/tags/:id` | 删除；若仍被自查清单引用则拒绝；笔记关联级联解除 |
+| DELETE | `/api/tags/:id` | 删除；若仍被自查清单或提示词模板引用则拒绝；笔记关联级联解除 |
 
 笔记本标签 `color` 须为 10 种马卡龙色之一；分类 `color` 须为 10 种莫兰迪色之一（见 `morandi-tag-colors`）。  
 每篇笔记最多挂 **4** 个标签。
@@ -375,6 +474,7 @@
 | GET | `/api/notebooks/:id/backlinks` | 反向链接列表（链到本文的笔记） |
 | GET | `/api/notebooks/graph` | 双向链接图谱（nodes + edges） |
 | POST | `/api/notebooks/ensure-by-title` | 按标题查找或创建笔记（一键建链） |
+| POST | `/api/notebooks/ai-structure` | 豆包智能排版：纯文本 → Markdown（body: `{ text }`，最长约 5 万字） |
 | POST | `/api/notebooks` | 创建 |
 | PUT | `/api/notebooks/:id` | 更新（可改标题/正文/标签/文件夹/置顶；正文变更时重建链接边） |
 | DELETE | `/api/notebooks/:id` | 删除 |
@@ -439,6 +539,7 @@
 - `folderId`: string \| null（null / 省略创建时 = 未分类；PUT 传 null 移出文件夹）
 - 其余字段同前（title / content / tagIds / isPinned / expectedUpdatedAt）
 - 正文中的双向链接节点：`{ type: "notebookLink", attrs: { notebookId, title, pending?, broken? } }`
+- 正文中的高亮块节点：`{ type: "callout", attrs: { variant, title?, collapsed? }, content: [...] }`（禁止嵌套 callout / 表格）
 
 ### 图片上传 Upload
 
@@ -483,7 +584,8 @@
 - `main.ts`：`useStaticAssets` 挂载上传目录
 
 ### 笔记本后端文件
-- `src/modules/notebook/`（CRUD + 反向链接 + 图谱 + ensure-by-title）
+- `src/modules/notebook/`（CRUD + 反向链接 + 图谱 + ensure-by-title + 智能排版）
+- `src/modules/notebook/notebook-ai.service.ts`（豆包 Responses：纯文本 → Markdown）
 - `src/modules/notebook/notebook-link.util.ts`（保存时重建边 / 改名同步标题 / 打开时解析死链与 pending）
 - `src/modules/notebook/notebook-backlink.util.ts`（反链上下文高亮片段）
 - `src/modules/notebook/notebook-mapper.util.ts`（详情映射与链接校正）
@@ -492,6 +594,7 @@
 - `src/modules/notebook-folder/`（文件夹 CRUD）
 - `src/common/utils/tiptap-plain-text.ts`
 - `src/common/utils/tiptap-notebook-links.ts`
+- `src/common/utils/ark-responses.ts`（火山方舟 Responses 共用调用）
 
 ### 前端
 | 层级 | 路径 | 说明 |
@@ -499,22 +602,22 @@
 | 路由/菜单 | `/notebooks`、`/notebooks/graph`，菜单名「笔记本」 | `App.tsx` / `MainLayout.tsx` |
 | 页面 | `NotebookPage` / `NotebookGraphPage` | 编辑页；力导向图谱页 |
 | 业务组件 | `Notebook*` / `NotebookBacklinks` / `NotebookLinkSuggestionList` / `NotebookGraphCanvas` / `NotebookFolderFormModal` / `NotebookExcelImportModal` | 双向链接 + 图谱 + 分类选色 + Excel 导入 |
-| Hook | `use-notebook.ts` / `use-notebook-list.ts` / `use-notebook-backlinks.ts` | |
-| Service | `notebook.ts`（含 `getGraph` / `ensureByTitle`）等 | |
-| 工具 | `notebook-link-extension.ts` / `notebook-excel.ts` | `NotebookLink`；xlsx→Tiptap Table |
-| 类型 | `src/types/api.ts` | Notebook* / Graph* / Ensure* |
+| Hook | `use-notebook.ts` / `use-notebook-list.ts` / `use-notebook-backlinks.ts` / `use-notebook-editor-prefs.ts` | 含全局正文字号 localStorage |
+| Service | `notebook.ts`（含 `getGraph` / `ensureByTitle` / `aiStructure`）等 | |
+| 工具 | `notebook-link-extension.ts` / `notebook-excel.ts` / `notebook-markdown.ts` / `notebook-plain-structure.ts` / `notebook-callout-extension.ts` / `notebook-callout-markdown.ts` / `notebook-font-size-extension.ts` / `notebook-editor-font-size.ts` / `notebook-list-item-extension.ts` | 含列表项可嵌标题 |
+| 类型 | `src/types/api.ts` | Notebook* / Graph* / Ensure* / NotebookAiStructureResult |
 
 ### 页面交互
-1. 左栏分类：全部 / 未分类 / 自定义分类（新建、编辑可配莫兰迪色、删除）；点击筛选；**实心文件夹图标**按分类色显示
-2. 左栏标签：全部标签 / 自定义标签（新建、编辑、删除）；点击筛选；可与分类叠加
+1. 左栏分类：全部 / 未分类 / 自定义分类（新建、编辑可配莫兰迪色、删除）；点击筛选；**实心文件夹图标**按分类色显示；分类区可收起并记忆状态
+2. 左栏标签：全部标签 / 自定义标签（新建、编辑、删除）；点击筛选；可与分类叠加；标签区可收起并记忆状态，避免标签过多挤压笔记列表
 3. 右栏：所属分类（单选可清空）+ 多标签 + 置顶 + Tiptap
 4. 在某分类下「新建」时，新笔记默认归属当前分类（全部/未分类则不归属）
 5. 自动保存：停止编辑 2s 防抖；连续编辑满 30s 强制保存；切标签页立即保存；关闭页用 fetch keepalive（PUT）；无变更跳过请求；右上角显示 saving... / 已保存 HH:mm
-6. Tiptap：字体颜色、高亮、H1–H9、粘贴/拖拽压缩上传图片；**表格**（插入空表可自定义行列；单元格右键可插入自定义行数/列数并删除；工具栏田字图标下拉选无框线/所有框线/外侧/粗匣/全表及单边框线；导入 Excel 静态值；横向滚动；Excel 上限 200×40）
+6. Tiptap：字体颜色、高亮、**字号**（选区 12–24px / 默认清除；**全局正文字号** 12–20px 存 localStorage）、H1–H9、**点击折叠多级标题**（仅折叠自身及子孙，兄弟互不影响）、**引用 blockquote**（工具栏切换；粘贴 `>` Markdown 自动转换）、粘贴/拖拽压缩上传图片；**粘贴 Markdown**（`#`/`##`/列表/引用/代码块等）自动转为对应标题与段落结构（H7–H9 支持）；**粘贴高亮块 Markdown**（`:::info`…`:::` 或 `> [!WARNING]` 等 GitHub Alerts）；**复制**选区时高亮块序列化为 `:::` 围栏；**粘贴结构化纯文本**（「一、」「第X章」、短标题+长段等）启发式升为标题/列表；工具栏**智能排版**（豆包，有选区排选区否则排全文，依赖 `ARK_*`，可对强调段输出 `:::variant`）；**高亮块 Callout**（5 种固定类型；块头可编辑标题、折叠/展开、左侧把手拖拽排序；工具栏亦可改标题/折叠；首段空行 Backspace 退出）；**表格**（插入空表可自定义行列；单元格右键可插入自定义行数/列数并删除；工具栏田字图标下拉选无框线/所有框线/外侧/粗匣/全表及单边框线；导入 Excel 静态值；横向滚动；Excel 上限 200×40）
 7. 双向链接（期次 A）：输入 `[[` 或工具栏「笔记链接」搜索已有笔记插入；正文只显示笔记名（不显示 `[[`）；点击跳转；底部展示反向链接；保存时同步边表
 8. 双向链接（期次 B）：死链灰显删除线；改名同步引用标题；反链上下文高亮当前标题
 9. 双向链接（期次 C）：`[[新标题]]` 可选「创建」插入 pending 链接，点击一键建笔记；左上角「图谱」进入力导向视图
-10. 左栏列表分页：每页 20 条；底部「加载更多」追加；筛选/搜索时重置为第 1 页
+10. 左栏笔记区可独立收起并记忆状态；列表分页每页 20 条，底部「加载更多」追加；筛选/搜索时重置为第 1 页
 11. 标签索引贴：新建/编辑可选 10 种**马卡龙色**；列表左侧显示彩色索引贴；每篇最多 4 个标签
 12. 图谱视觉：入度定节点大小；按**莫兰迪分类色**着色（未分类灰）；滚轮缩放 / 空白平移 / 拖节点固定；悬停标题+摘要；顶部分类图例
 
@@ -532,12 +635,19 @@
 11. ✅ 标签马卡龙色索引贴 + 每笔记最多 4 标签
 12. ✅ 分类莫兰迪色（实心文件夹图标）+ 图谱入度/着色/缩放平移/悬停摘要
 13. ✅ 笔记内表格 + Excel 导入（静态值，轻量方案）
+14. ✅ 粘贴结构化：Markdown（一期）+ 纯文本启发式（二期）
+15. ✅ 工具栏「智能排版」豆包兜底（`POST /notebooks/ai-structure`）
+16. ✅ 高亮块 Callout（5 类型 + 工具栏 + Backspace 退出）
+17. ✅ 高亮块二期：`:::variant` / GitHub `[!NOTE]` 粘贴 → Callout；复制 → `:::` 围栏；智能排版可输出高亮块
+18. ✅ 高亮块三期：自定义标题 + 折叠/展开 + 左侧拖拽把手；Markdown 支持 `:::warning 标题` / `:::warning collapsed`
+19. ✅ 字号：选区字号 mark + 全局正文字号（localStorage `notebook-editor-prefs`）
+20. ✅ 引用 blockquote（工具栏 + 左竖线样式；Markdown `>` 粘贴）
 
 ---
 
 ## 外贸资讯 Trade News
 
-> 一期 MVP：官方 RSS（主）+ 可选 GNews → 每日 9:00（Asia/Shanghai）拉取 → URL 去重 → 规则筛选打标 → 列表筛选。  
+> 一期 MVP：官方 RSS（主）+ 可选 GNews → 每日 10:00（Asia/Shanghai）拉取 → URL 去重 → 规则筛选打标 → 列表筛选。  
 > 已扩展：包材/海关/检测分类；国内相关源 China Briefing、WTO、中国贸易救济信息网（HTML）。  
 > 设计文档：`doc/外贸咨询设计.md` / `doc/新增渠道.md`
 
@@ -579,7 +689,7 @@
 | 变量 | 说明 | 默认 |
 |------|------|------|
 | `TRADE_NEWS_CRON_ENABLED` | 是否启用定时 | `true` |
-| `TRADE_NEWS_CRON` | Cron 表达式 | `0 9 * * *` |
+| `TRADE_NEWS_CRON` | Cron 表达式 | `0 10 * * *` |
 | `TRADE_NEWS_TZ` | 时区 | `Asia/Shanghai` |
 | `TRADE_NEWS_GNEWS_ENABLED` | 是否拉 GNews | `false` |
 | `GNEWS_API_KEY` | GNews Key | 空 |
@@ -622,7 +732,7 @@
 1. ✅ Prisma `trade_news` / `trade_news_sync_logs`
 2. ✅ RSS + 可选 GNews 拉取与 URL 去重
 3. ✅ 规则筛选 + 单主题打标
-4. ✅ 列表 / meta / sync 接口 + 每日 9:00 Cron
+4. ✅ 列表 / meta / sync 接口 + 每日 10:00 Cron
 5. ✅ 前端页面与菜单
 6. ✅ 标题相似度去重（新入库）
 7. ✅ 分类扩展 packaging / customs / inspection

@@ -1,10 +1,12 @@
-import type { ReactElement } from 'react';
-import { Button, Modal, Typography } from 'antd';
+import { useState, type ReactElement } from 'react';
+import { Button, Modal } from 'antd';
 import {
   DeleteOutlined,
+  DownOutlined,
   EditOutlined,
   FolderFilled,
   PlusOutlined,
+  RightOutlined,
 } from '@ant-design/icons';
 import {
   UNCATEGORIZED_FOLDER_COLOR,
@@ -15,6 +17,15 @@ import {
   type NotebookFolderFilter,
 } from '@/lib/notebook';
 import type { NotebookFolder } from '@/types/api';
+
+const FOLDER_NAV_COLLAPSED_KEY = 'notebook-folder-nav-collapsed';
+
+function readInitialCollapsed(): boolean {
+  if (typeof window === 'undefined') {
+    return false;
+  }
+  return window.localStorage.getItem(FOLDER_NAV_COLLAPSED_KEY) === 'true';
+}
 
 interface NotebookFolderNavProps {
   folders: NotebookFolder[];
@@ -73,72 +84,96 @@ export function NotebookFolderNav({
   onEdit,
   onDelete,
 }: NotebookFolderNavProps): ReactElement {
+  const [collapsed, setCollapsed] = useState(readInitialCollapsed);
+
+  const toggleCollapsed = (): void => {
+    setCollapsed((current) => {
+      const next = !current;
+      window.localStorage.setItem(FOLDER_NAV_COLLAPSED_KEY, String(next));
+      return next;
+    });
+  };
+
   return (
     <div className="border-b border-slate-200 px-2 py-2">
-      <div className="mb-1 flex items-center justify-between px-1">
-        <Typography.Text type="secondary" className="text-xs">
-          分类
-        </Typography.Text>
+      <div
+        className={`flex items-center justify-between px-1 ${
+          collapsed ? '' : 'mb-1'
+        }`}
+      >
+        <button
+          type="button"
+          className="flex min-w-0 items-center gap-1.5 rounded px-1 py-0.5 text-left text-xs text-slate-500 hover:bg-white/80 hover:text-slate-700"
+          aria-expanded={!collapsed}
+          title={collapsed ? '展开分类' : '收起分类'}
+          onClick={toggleCollapsed}
+        >
+          {collapsed ? <RightOutlined /> : <DownOutlined />}
+          <span>分类</span>
+          <span className="text-[11px] text-slate-400">({folders.length})</span>
+        </button>
         <Button type="link" size="small" icon={<PlusOutlined />} onClick={onCreate}>
           新建
         </Button>
       </div>
-      <div className="space-y-0.5">
-        <FolderNavItem
-          active={filterFolderId === 'all'}
-          label="全部笔记"
-          color={UNCATEGORIZED_FOLDER_COLOR}
-          onClick={() => onFilterChange('all')}
-        />
-        <FolderNavItem
-          active={filterFolderId === UNCATEGORIZED_FOLDER_ID}
-          label="未分类"
-          color={UNCATEGORIZED_FOLDER_COLOR}
-          onClick={() => onFilterChange(UNCATEGORIZED_FOLDER_ID)}
-        />
-        {folders.map((folder) => (
+      {!collapsed ? (
+        <div className="max-h-40 space-y-0.5 overflow-y-auto">
           <FolderNavItem
-            key={folder.id}
-            active={filterFolderId === folder.id}
-            label={folder.name}
-            color={resolveFolderColor(folder.color)}
-            count={folder.notebookCount}
-            onClick={() => onFilterChange(folder.id)}
-            actions={
-              <span className="flex shrink-0 items-center opacity-70 group-hover:opacity-100">
-                <Button
-                  type="text"
-                  size="small"
-                  title="编辑分类"
-                  icon={<EditOutlined />}
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    onEdit(folder.id, folder.name, resolveFolderColor(folder.color));
-                  }}
-                />
-                <Button
-                  type="text"
-                  size="small"
-                  danger
-                  title="删除分类"
-                  icon={<DeleteOutlined />}
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    Modal.confirm({
-                      title: '删除分类',
-                      content: `确认删除「${folder.name}」？分类内不能有笔记。`,
-                      okText: '删除',
-                      okType: 'danger',
-                      cancelText: '取消',
-                      onOk: () => onDelete(folder.id),
-                    });
-                  }}
-                />
-              </span>
-            }
+            active={filterFolderId === 'all'}
+            label="全部笔记"
+            color={UNCATEGORIZED_FOLDER_COLOR}
+            onClick={() => onFilterChange('all')}
           />
-        ))}
-      </div>
+          <FolderNavItem
+            active={filterFolderId === UNCATEGORIZED_FOLDER_ID}
+            label="未分类"
+            color={UNCATEGORIZED_FOLDER_COLOR}
+            onClick={() => onFilterChange(UNCATEGORIZED_FOLDER_ID)}
+          />
+          {folders.map((folder) => (
+            <FolderNavItem
+              key={folder.id}
+              active={filterFolderId === folder.id}
+              label={folder.name}
+              color={resolveFolderColor(folder.color)}
+              count={folder.notebookCount}
+              onClick={() => onFilterChange(folder.id)}
+              actions={
+                <span className="flex shrink-0 items-center opacity-70 group-hover:opacity-100">
+                  <Button
+                    type="text"
+                    size="small"
+                    title="编辑分类"
+                    icon={<EditOutlined />}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      onEdit(folder.id, folder.name, resolveFolderColor(folder.color));
+                    }}
+                  />
+                  <Button
+                    type="text"
+                    size="small"
+                    danger
+                    title="删除分类"
+                    icon={<DeleteOutlined />}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      Modal.confirm({
+                        title: '删除分类',
+                        content: `确认删除「${folder.name}」？分类内不能有笔记。`,
+                        okText: '删除',
+                        okType: 'danger',
+                        cancelText: '取消',
+                        onOk: () => onDelete(folder.id),
+                      });
+                    }}
+                  />
+                </span>
+              }
+            />
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 }

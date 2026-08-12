@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactElement } from 'react';
-import { Button, Popover, Select, Space, Tooltip } from 'antd';
+import { Button, Input, Popover, Select, Space, Tooltip } from 'antd';
 import {
   BoldOutlined,
   ItalicOutlined,
@@ -16,10 +16,24 @@ import {
   FileSearchOutlined,
   TableOutlined,
   FileExcelOutlined,
+  FormatPainterOutlined,
+  ContainerOutlined,
+  DownOutlined,
+  RightOutlined,
+  CommentOutlined,
 } from '@ant-design/icons';
 import type { Editor } from '@tiptap/react';
 import type { Level } from '@tiptap/extension-heading';
 import { NotebookTableToolbar } from '@/components/business/NotebookTableToolbar';
+import {
+  NOTEBOOK_CALLOUT_DEFAULT_VARIANT,
+  NOTEBOOK_CALLOUT_VARIANTS,
+  getActiveCalloutCollapsed,
+  getActiveCalloutTitle,
+  getActiveCalloutVariant,
+  isActiveInCallout,
+  type NotebookCalloutVariant,
+} from '@/lib/notebook-callout-extension';
 import {
   NotebookInsertTableModal,
   type NotebookInsertTableResult,
@@ -29,14 +43,22 @@ import {
   NOTEBOOK_TEXT_COLORS,
 } from '@/lib/notebook-editor-colors';
 import {
+  NOTEBOOK_BODY_FONT_SIZE_OPTIONS,
+  NOTEBOOK_SELECTION_FONT_SIZE_OPTIONS,
+} from '@/lib/notebook-editor-font-size';
+import {
   NOTEBOOK_HEADING_LEVELS,
   type NotebookHeadingLevel,
 } from '@/lib/notebook-heading';
 
 interface NotebookToolbarProps {
   editor: Editor | null;
+  aiStructuring?: boolean;
+  bodyFontSize: number;
+  onBodyFontSizeChange: (size: number) => void;
   onInsertImage: () => void;
   onImportExcel: () => void;
+  onAiStructure: () => void;
 }
 
 interface ToolbarButtonProps {
@@ -104,12 +126,16 @@ function ColorSwatchPanel({
 
 export function NotebookToolbar({
   editor,
+  aiStructuring = false,
+  bodyFontSize,
+  onBodyFontSizeChange,
   onInsertImage,
   onImportExcel,
+  onAiStructure,
 }: NotebookToolbarProps): ReactElement {
   const [, setRenderTick] = useState(0);
   const [tableModalOpen, setTableModalOpen] = useState(false);
-  const disabled = !editor;
+  const disabled = !editor || aiStructuring;
 
   useEffect(() => {
     if (!editor) {
@@ -136,6 +162,21 @@ export function NotebookToolbar({
       : editor?.isActive('highlight')
         ? NOTEBOOK_HIGHLIGHT_COLORS[1]?.value ?? ''
         : '';
+  const currentFontSize =
+    typeof editor?.getAttributes('textStyle').fontSize === 'string'
+      ? (editor.getAttributes('textStyle').fontSize as string)
+      : '';
+
+  const applyFontSize = (value: string): void => {
+    if (!editor) {
+      return;
+    }
+    if (!value) {
+      editor.chain().focus().unsetFontSize().run();
+      return;
+    }
+    editor.chain().focus().setFontSize(value).run();
+  };
 
   const setLink = (): void => {
     if (!editor) {
@@ -221,6 +262,40 @@ export function NotebookToolbar({
       })
       .run();
     setTableModalOpen(false);
+  };
+
+  const calloutActive = editor ? isActiveInCallout(editor) : false;
+  const currentCalloutVariant = editor
+    ? getActiveCalloutVariant(editor)
+    : NOTEBOOK_CALLOUT_DEFAULT_VARIANT;
+  const currentCalloutTitle = editor ? getActiveCalloutTitle(editor) : '';
+  const currentCalloutCollapsed = editor ? getActiveCalloutCollapsed(editor) : false;
+
+  const toggleCalloutBlock = (): void => {
+    editor
+      ?.chain()
+      .focus()
+      .toggleCallout({ variant: currentCalloutVariant })
+      .run();
+  };
+
+  const applyCalloutVariant = (value: NotebookCalloutVariant): void => {
+    if (!editor) {
+      return;
+    }
+    if (calloutActive) {
+      editor.chain().focus().setCalloutVariant(value).run();
+      return;
+    }
+    editor.chain().focus().insertCallout({ variant: value }).run();
+  };
+
+  const applyCalloutTitle = (value: string): void => {
+    editor?.chain().focus().setCalloutTitle(value).run();
+  };
+
+  const toggleCalloutCollapsed = (): void => {
+    editor?.chain().focus().toggleCalloutCollapsed().run();
   };
 
   return (
@@ -325,6 +400,32 @@ export function NotebookToolbar({
             />
           </Tooltip>
         </Popover>
+        <Tooltip title="选区字号（未单独设置时跟随全局正文）">
+          <Select
+            size="small"
+            disabled={disabled}
+            value={currentFontSize || ''}
+            onChange={applyFontSize}
+            className="w-[68px]"
+            options={NOTEBOOK_SELECTION_FONT_SIZE_OPTIONS.map((item) => ({
+              value: item.value,
+              label: item.label,
+            }))}
+          />
+        </Tooltip>
+        <Tooltip title="全局正文字号（未单独设字号的正文）">
+          <Select
+            size="small"
+            disabled={aiStructuring}
+            value={bodyFontSize}
+            onChange={onBodyFontSizeChange}
+            className="w-[68px]"
+            options={NOTEBOOK_BODY_FONT_SIZE_OPTIONS.map((item) => ({
+              value: item.value,
+              label: `${item.label}px`,
+            }))}
+          />
+        </Tooltip>
         <span className="mx-1 h-4 w-px bg-slate-200" />
         <Select
           size="small"
@@ -355,6 +456,51 @@ export function NotebookToolbar({
           onClick={() => editor?.chain().focus().toggleOrderedList().run()}
         />
         <ToolbarButton
+          title="引用"
+          active={editor?.isActive('blockquote')}
+          disabled={disabled}
+          icon={<CommentOutlined />}
+          onClick={() => editor?.chain().focus().toggleBlockquote().run()}
+        />
+        <ToolbarButton
+          title={calloutActive ? '取消高亮块' : '高亮块'}
+          active={calloutActive}
+          disabled={disabled}
+          icon={<ContainerOutlined />}
+          onClick={toggleCalloutBlock}
+        />
+        {calloutActive ? (
+          <>
+            <Select
+              size="small"
+              disabled={disabled}
+              value={currentCalloutVariant}
+              onChange={(value) => applyCalloutVariant(value as NotebookCalloutVariant)}
+              className="w-[72px]"
+              options={NOTEBOOK_CALLOUT_VARIANTS.map((item) => ({
+                value: item.value,
+                label: item.label,
+              }))}
+            />
+            <Input
+              size="small"
+              disabled={disabled}
+              value={currentCalloutTitle}
+              placeholder="块标题"
+              maxLength={100}
+              className="w-[120px]"
+              onChange={(event) => applyCalloutTitle(event.target.value)}
+            />
+            <ToolbarButton
+              title={currentCalloutCollapsed ? '展开高亮块' : '折叠高亮块'}
+              active={currentCalloutCollapsed}
+              disabled={disabled}
+              icon={currentCalloutCollapsed ? <RightOutlined /> : <DownOutlined />}
+              onClick={toggleCalloutCollapsed}
+            />
+          </>
+        ) : null}
+        <ToolbarButton
           title="链接"
           active={editor?.isActive('link')}
           disabled={disabled}
@@ -384,6 +530,12 @@ export function NotebookToolbar({
           disabled={disabled}
           icon={<TableOutlined />}
           onClick={() => setTableModalOpen(true)}
+        />
+        <ToolbarButton
+          title={aiStructuring ? '智能排版中…' : '智能排版（有选区排选区，否则排全文）'}
+          disabled={disabled}
+          icon={<FormatPainterOutlined />}
+          onClick={onAiStructure}
         />
         <NotebookTableToolbar editor={editor} disabled={disabled} />
       </Space>

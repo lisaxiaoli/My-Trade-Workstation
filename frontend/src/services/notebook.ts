@@ -2,6 +2,7 @@ import apiClient from '@/lib/api-client';
 import type {
   CreateNotebookDto,
   EnsureNotebookByTitleDto,
+  NotebookAiStructureResult,
   NotebookBacklinkListResult,
   NotebookDetail,
   NotebookGraphResult,
@@ -36,6 +37,13 @@ export const notebookApi = {
   ensureByTitle(data: EnsureNotebookByTitleDto): Promise<NotebookDetail> {
     return apiClient
       .post<NotebookDetail>('/notebooks/ensure-by-title', data)
+      .then((res) => res.data);
+  },
+
+  /** 豆包智能排版：纯文本 → Markdown */
+  aiStructure(text: string): Promise<NotebookAiStructureResult> {
+    return apiClient
+      .post<NotebookAiStructureResult>('/notebooks/ai-structure', { text })
       .then((res) => res.data);
   },
 

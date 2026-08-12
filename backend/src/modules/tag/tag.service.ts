@@ -80,6 +80,7 @@ export class TagService {
           select: {
             checklists: true,
             notebookTags: true,
+            promptTemplates: true,
           },
         },
       },
@@ -89,6 +90,9 @@ export class TagService {
     }
     if (existing._count.checklists > 0) {
       throw new BadRequestException('该标签仍被自查清单使用，无法删除');
+    }
+    if (existing._count.promptTemplates > 0) {
+      throw new BadRequestException('该标签仍被提示词模板使用，无法删除');
     }
 
     await this.prisma.tag.delete({ where: { id } });

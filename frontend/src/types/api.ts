@@ -292,6 +292,11 @@ export interface NotebookDetail {
   tags: NotebookTagSummary[];
 }
 
+/** 笔记本智能排版（豆包）响应 */
+export interface NotebookAiStructureResult {
+  markdown: string;
+}
+
 export interface NotebookListResult {
   items: NotebookListItem[];
   total: number;
@@ -456,4 +461,55 @@ export interface TradeNewsSyncLog {
 
 export interface SyncTradeNewsDto {
   sources?: TradeNewsSourceCode[];
+}
+
+// ========== 提示词模板 ==========
+
+export interface PromptTemplateVariable {
+  key: string;
+  label: string;
+  sample?: string;
+}
+
+export interface PromptTemplate {
+  id: string;
+  title: string;
+  sourceText: string;
+  templateBody: string;
+  variables: PromptTemplateVariable[];
+  tagId: string;
+  createdAt: string;
+  updatedAt: string;
+  tag: Tag;
+}
+
+export interface CreatePromptTemplateDto {
+  title: string;
+  sourceText: string;
+  templateBody: string;
+  variables: PromptTemplateVariable[];
+  tagId: string;
+}
+
+export interface UpdatePromptTemplateDto {
+  title?: string;
+  sourceText?: string;
+  templateBody?: string;
+  variables?: PromptTemplateVariable[];
+  tagId?: string;
+}
+
+export interface PromptTemplateQuery {
+  tagId?: string;
+}
+
+export interface ExtractedPromptTemplate {
+  titleSuggestion: string;
+  sourceText: string;
+  templateBody: string;
+  variables: PromptTemplateVariable[];
+}
+
+export interface AutoFormatPromptDto {
+  sourceText: string;
 }

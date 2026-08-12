@@ -26,8 +26,8 @@ export class TradeNewsScheduler implements OnModuleInit {
     }
 
     const expression =
-      this.configService.get<string>('TRADE_NEWS_CRON', '0 9 * * *') ??
-      '0 9 * * *';
+      this.configService.get<string>('TRADE_NEWS_CRON', '0 10 * * *') ??
+      '0 10 * * *';
     const timeZone =
       this.configService.get<string>('TRADE_NEWS_TZ', 'Asia/Shanghai') ??
       'Asia/Shanghai';

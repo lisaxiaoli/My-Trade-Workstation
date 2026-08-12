@@ -9,6 +9,7 @@ import { UploadModule } from './modules/upload/upload.module';
 import { NotebookModule } from './modules/notebook/notebook.module';
 import { NotebookFolderModule } from './modules/notebook-folder/notebook-folder.module';
 import { TradeNewsModule } from './modules/trade-news/trade-news.module';
+import { PromptTemplateModule } from './modules/prompt-template/prompt-template.module';
 
 @Module({
   imports: [
@@ -25,6 +26,7 @@ import { TradeNewsModule } from './modules/trade-news/trade-news.module';
     NotebookModule,
     NotebookFolderModule,
     TradeNewsModule,
+    PromptTemplateModule,
   ],
 })
 export class AppModule {}

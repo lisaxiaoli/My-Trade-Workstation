@@ -4,12 +4,14 @@ import {
   useRef,
   useState,
   type ChangeEvent,
+  type CSSProperties,
   type ReactElement,
 } from 'react';
 import { message } from 'antd';
 import { EditorContent, useEditor, type Editor } from '@tiptap/react';
 import type { EditorView } from '@tiptap/pm/view';
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model';
+import { DOMParser as ProseMirrorDOMParser } from '@tiptap/pm/model';
 import { TextSelection } from '@tiptap/pm/state';
 import StarterKit from '@tiptap/starter-kit';
 import Image from '@tiptap/extension-image';
@@ -32,13 +34,40 @@ import {
   NOTEBOOK_EXCEL_ACCEPT,
   type ExcelSheetPreview,
 } from '@/lib/notebook-excel';
+import { NotebookListItem } from '@/lib/notebook-list-item-extension';
 import { NotebookHeading } from '@/lib/notebook-heading';
+import { NotebookHeadingFold } from '@/lib/notebook-heading-fold-extension';
+import { NotebookCallout } from '@/lib/notebook-callout-extension';
+import { fragmentToMarkdown } from '@/lib/notebook-callout-markdown';
 import { NotebookLink } from '@/lib/notebook-link-extension';
+import {
+  looksLikeMarkdown,
+  markdownToHtml,
+} from '@/lib/notebook-markdown';
+import {
+  looksLikeStructuredPlainText,
+  plainTextToStructuredMarkdown,
+} from '@/lib/notebook-plain-structure';
 import { notebookTableExtensions } from '@/lib/notebook-table-extension';
+import { NotebookFontSize } from '@/lib/notebook-font-size-extension';
 import { notebookApi } from '@/services/notebook';
 import { uploadApi } from '@/services/upload';
+import { useNotebookEditorPrefs } from '@/hooks/use-notebook-editor-prefs';
 import type { TiptapDoc } from '@/types/api';
 import 'tippy.js/dist/tippy.css';
+
+/** 将 HTML 以 ProseMirror slice 插入/替换当前选区 */
+function replaceSelectionWithHtml(view: EditorView, html: string): void {
+  const container = document.createElement('div');
+  container.innerHTML = html;
+  const slice = ProseMirrorDOMParser.fromSchema(view.state.schema).parseSlice(
+    container,
+    { preserveWhitespace: false },
+  );
+  view.dispatch(
+    view.state.tr.replaceSelection(slice).scrollIntoView().setMeta('paste', true),
+  );
+}
 
 interface NotebookEditorProps {
   notebookId: string;
@@ -92,8 +121,10 @@ export function NotebookEditor({
   const folderIdRef = useRef(folderId);
   const [excelImport, setExcelImport] = useState<ExcelImportState | null>(null);
   const [excelImporting, setExcelImporting] = useState(false);
+  const [aiStructuring, setAiStructuring] = useState(false);
   const [tableCtxMenu, setTableCtxMenu] =
     useState<NotebookTableContextMenuState | null>(null);
+  const { bodyFontSize, setBodyFontSize } = useNotebookEditorPrefs();
 
   useEffect(() => {
     onContentChangeRef.current = onContentChange;
@@ -221,9 +252,19 @@ export function NotebookEditor({
       extensions: [
         StarterKit.configure({
           heading: false,
+          listItem: false,
+          blockquote: {
+            HTMLAttributes: {
+              class: 'notebook-blockquote',
+            },
+          },
         }),
+        NotebookListItem,
         NotebookHeading,
+        NotebookHeadingFold,
+        NotebookCallout,
         TextStyle,
+        NotebookFontSize,
         Color,
         Highlight.configure({
           multicolor: true,
@@ -255,6 +296,7 @@ export function NotebookEditor({
         attributes: {
           class: 'notebook-editor-prose focus:outline-none',
         },
+        clipboardTextSerializer: (slice) => fragmentToMarkdown(slice.content),
         handleDOMEvents: {
           contextmenu: (view, event): boolean => {
             const target = event.target as HTMLElement | null;
@@ -299,23 +341,40 @@ export function NotebookEditor({
           onOpenNotebookRef.current(id);
           return true;
         },
-        handlePaste: (_view, event): boolean => {
+        handlePaste: (view, event): boolean => {
           const items = event.clipboardData?.items;
-          if (!items) {
-            return false;
-          }
-          for (const item of Array.from(items)) {
-            if (item.type.startsWith('image/')) {
-              const file = item.getAsFile();
-              if (!file) {
-                continue;
+          if (items) {
+            for (const item of Array.from(items)) {
+              if (item.type.startsWith('image/')) {
+                const file = item.getAsFile();
+                if (!file) {
+                  continue;
+                }
+                event.preventDefault();
+                void uploadAndInsert(file);
+                return true;
               }
-              event.preventDefault();
-              void uploadAndInsert(file);
-              return true;
             }
           }
-          return false;
+
+          const plain = event.clipboardData?.getData('text/plain') ?? '';
+          let markdownSource = '';
+          if (looksLikeMarkdown(plain)) {
+            markdownSource = plain;
+          } else if (looksLikeStructuredPlainText(plain)) {
+            markdownSource = plainTextToStructuredMarkdown(plain);
+          } else {
+            return false;
+          }
+
+          const html = markdownToHtml(markdownSource);
+          if (!html) {
+            return false;
+          }
+
+          event.preventDefault();
+          replaceSelectionWithHtml(view, html);
+          return true;
         },
         handleDrop: (_view, event): boolean => {
           const files = event.dataTransfer?.files;
@@ -367,6 +426,51 @@ export function NotebookEditor({
     void beginExcelImport(file);
   };
 
+  const runAiStructure = async (): Promise<void> => {
+    const current = editorRef.current;
+    if (!current || aiStructuring) {
+      return;
+    }
+
+    const { from, to, empty } = current.state.selection;
+    const text = empty
+      ? current.getText({ blockSeparator: '\n' })
+      : current.state.doc.textBetween(from, to, '\n');
+    const trimmed = text.trim();
+    if (!trimmed) {
+      message.warning(empty ? '正文为空，无法排版' : '请先选中要排版的文本');
+      return;
+    }
+    if (trimmed.length > 50000) {
+      message.warning('文本过长，请分段后再试（最多约 5 万字）');
+      return;
+    }
+
+    setAiStructuring(true);
+    const hide = message.loading('智能排版中…', 0);
+    try {
+      const { markdown } = await notebookApi.aiStructure(trimmed);
+      const html = markdownToHtml(markdown);
+      if (!html) {
+        message.error('排版结果为空，请重试');
+        return;
+      }
+      if (empty) {
+        current.commands.setContent(html);
+      } else {
+        current.chain().focus().insertContent(html).run();
+      }
+      message.success('已完成智能排版');
+    } catch (error: unknown) {
+      const msg =
+        error instanceof Error ? error.message : '智能排版失败，请稍后重试';
+      message.error(msg);
+    } finally {
+      hide();
+      setAiStructuring(false);
+    }
+  };
+
   const confirmExcelSheet = (sheetName: string): void => {
     if (!excelImport) {
       return;
@@ -389,10 +493,23 @@ export function NotebookEditor({
     <div className="flex min-h-0 flex-1 flex-col">
       <NotebookToolbar
         editor={editor}
+        aiStructuring={aiStructuring}
+        bodyFontSize={bodyFontSize}
+        onBodyFontSizeChange={setBodyFontSize}
         onInsertImage={() => imageInputRef.current?.click()}
         onImportExcel={() => excelInputRef.current?.click()}
+        onAiStructure={() => {
+          void runAiStructure();
+        }}
       />
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
+      <div
+        className="min-h-0 flex-1 overflow-y-auto px-4 py-3"
+        style={
+          {
+            '--notebook-body-font-size': `${bodyFontSize}px`,
+          } as CSSProperties
+        }
+      >
         <EditorContent editor={editor} />
       </div>
       <input

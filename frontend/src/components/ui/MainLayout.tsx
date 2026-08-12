@@ -7,6 +7,7 @@ import {
   CalendarOutlined,
   CheckSquareOutlined,
   DashboardOutlined,
+  FormOutlined,
   ReadOutlined,
   ShopOutlined,
   UnorderedListOutlined,
@@ -20,6 +21,7 @@ type MenuItem = Required<MenuProps>['items'][number];
 const menuItems: MenuItem[] = [
   { key: '/', icon: <DashboardOutlined />, label: '工作台' },
   { key: '/checklists', icon: <CheckSquareOutlined />, label: '自查清单' },
+  { key: '/prompt-templates', icon: <FormOutlined />, label: '提示词模板' },
   { key: '/supplier-assessments', icon: <ShopOutlined />, label: '供应商评估' },
   { key: '/calendar', icon: <CalendarOutlined />, label: '日程' },
   { key: '/notebooks', icon: <BookOutlined />, label: '笔记本' },

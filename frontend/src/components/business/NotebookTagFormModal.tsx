@@ -18,6 +18,8 @@ export interface NotebookTagFormResult {
 interface NotebookTagFormModalProps {
   open: boolean;
   title: string;
+  nameLabel?: string;
+  colorLabel?: string;
   initialName?: string;
   initialColor?: string;
   confirmLoading?: boolean;
@@ -28,6 +30,8 @@ interface NotebookTagFormModalProps {
 export function NotebookTagFormModal({
   open,
   title,
+  nameLabel = '标签名称',
+  colorLabel = '索引贴颜色（马卡龙）',
   initialName = '',
   initialColor = DEFAULT_MORANDI_TAG_COLOR,
   confirmLoading = false,
@@ -73,14 +77,14 @@ export function NotebookTagFormModal({
       <Form form={form} layout="vertical" requiredMark={false} className="pt-2">
         <Form.Item
           name="name"
-          label="标签名称"
+          label={nameLabel}
           rules={[
-            { required: true, message: '标签名称不能为空' },
-            { max: 100, message: '标签名称最多100个字符' },
+            { required: true, message: `${nameLabel}不能为空` },
+            { max: 100, message: `${nameLabel}最多100个字符` },
             {
               validator: async (_, value: string | undefined) => {
                 if (value !== undefined && value.trim() === '') {
-                  throw new Error('标签名称不能为空');
+                  throw new Error(`${nameLabel}不能为空`);
                 }
               },
             },
@@ -88,7 +92,7 @@ export function NotebookTagFormModal({
         >
           <Input
             autoFocus
-            placeholder="请输入标签名称"
+            placeholder={`请输入${nameLabel}`}
             maxLength={100}
             allowClear
             onPressEnter={() => void handleOk()}
@@ -96,7 +100,7 @@ export function NotebookTagFormModal({
         </Form.Item>
         <Form.Item
           name="color"
-          label="索引贴颜色（马卡龙）"
+          label={colorLabel}
           rules={[{ required: true, message: '请选择颜色' }]}
         >
           <div className="grid grid-cols-5 gap-2">

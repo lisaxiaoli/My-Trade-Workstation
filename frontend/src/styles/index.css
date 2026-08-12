@@ -196,7 +196,7 @@
 .notebook-editor-prose {
   min-height: 280px;
   color: #1e293b;
-  font-size: 15px;
+  font-size: var(--notebook-body-font-size, 15px);
   line-height: 1.75;
 }
 
@@ -254,6 +254,80 @@
   line-height: 1.45;
 }
 
+/* 多级标题折叠：悬停标题时显示实体按钮 */
+.notebook-editor-prose h1,
+.notebook-editor-prose h2,
+.notebook-editor-prose h3,
+.notebook-editor-prose h4,
+.notebook-editor-prose h5,
+.notebook-editor-prose h6,
+.notebook-editor-prose h7,
+.notebook-editor-prose h8,
+.notebook-editor-prose h9 {
+  position: relative;
+  padding-left: 1.25em;
+}
+
+.notebook-heading-fold-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1em;
+  height: 1em;
+  margin-left: -1.25em;
+  margin-right: 0.25em;
+  padding: 0;
+  border: 0;
+  border-radius: 0.25em;
+  background: transparent;
+  color: #64748b;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.78em;
+  line-height: 1;
+  opacity: 0;
+  transition: opacity 120ms ease, background-color 120ms ease;
+}
+
+.notebook-editor-prose h1:hover .notebook-heading-fold-button,
+.notebook-editor-prose h2:hover .notebook-heading-fold-button,
+.notebook-editor-prose h3:hover .notebook-heading-fold-button,
+.notebook-editor-prose h4:hover .notebook-heading-fold-button,
+.notebook-editor-prose h5:hover .notebook-heading-fold-button,
+.notebook-editor-prose h6:hover .notebook-heading-fold-button,
+.notebook-editor-prose h7:hover .notebook-heading-fold-button,
+.notebook-editor-prose h8:hover .notebook-heading-fold-button,
+.notebook-editor-prose h9:hover .notebook-heading-fold-button,
+.notebook-fold-collapsed .notebook-heading-fold-button {
+  opacity: 1;
+}
+
+.notebook-heading-fold-button:hover {
+  background: rgb(37 99 235 / 0.1);
+  color: #2563eb;
+}
+
+/* 标题位于有序列表时：折叠按钮放到序号左侧 */
+.notebook-editor-prose ol > li {
+  position: relative;
+}
+
+.notebook-editor-prose
+  ol
+  > li
+  > :is(h1, h2, h3, h4, h5, h6, h7, h8, h9):has(
+    > .notebook-heading-fold-button.is-numbered-heading
+  ) {
+  padding-left: 0.3em;
+}
+
+.notebook-heading-fold-button.is-numbered-heading {
+  position: absolute;
+  left: -2.85em;
+  top: 0.18em;
+  margin: 0;
+}
+
 .notebook-editor-prose h7 {
   font-size: 0.92em;
   color: #334155;
@@ -273,6 +347,204 @@
 .notebook-editor-prose ol {
   margin: 0 0 0.75em;
   padding-left: 1.4em;
+}
+
+.notebook-editor-prose ul {
+  list-style: disc;
+}
+
+.notebook-editor-prose ol {
+  list-style: decimal;
+  list-style-position: outside;
+}
+
+.notebook-editor-prose li {
+  display: list-item;
+}
+
+/* 正文有序列表：序号与文字默认间距 */
+.notebook-editor-prose ol > li {
+  padding-left: 0.15em;
+}
+
+.notebook-editor-prose ol > li > p {
+  margin-top: 0;
+  margin-bottom: 0.35em;
+}
+
+/* 标题层级 + 有序列表：序号加粗高亮，序号与文字间距更大 */
+.notebook-editor-prose ol > li:has(> :is(h1, h2, h3, h4, h5, h6, h7, h8, h9)) {
+  padding-left: 1em;
+  margin-bottom: 0.15em;
+}
+
+.notebook-editor-prose ol > li:has(> :is(h1, h2, h3, h4, h5, h6, h7, h8, h9))::marker {
+  font-weight: 700;
+  color: #2563eb;
+  font-variant-numeric: tabular-nums;
+}
+
+.notebook-editor-prose ol > li > :is(h1, h2, h3, h4, h5, h6, h7, h8, h9) {
+  margin-top: 0;
+  margin-bottom: 0.2em;
+}
+
+.notebook-editor-prose blockquote,
+.notebook-editor-prose .notebook-blockquote {
+  margin: 0.75em 0;
+  padding: 0.25rem 0 0.25rem 1rem;
+  border-left: 3px solid #cbd5e1;
+  color: #475569;
+}
+
+.notebook-editor-prose blockquote p,
+.notebook-editor-prose .notebook-blockquote p {
+  margin: 0 0 0.5em;
+}
+
+.notebook-editor-prose blockquote > :last-child,
+.notebook-editor-prose .notebook-blockquote > :last-child {
+  margin-bottom: 0;
+}
+
+/* 高亮块（Callout） */
+.notebook-editor-prose .notebook-callout,
+.notebook-editor-prose .notebook-callout-view {
+  margin: 0.85em 0;
+  border-radius: 0.5rem;
+  border-left: 4px solid;
+  overflow: hidden;
+}
+
+/* 多级标题折叠：隐藏子孙内容（仅 UI，不写入数据库） */
+.notebook-fold-hidden {
+  display: none !important;
+}
+
+/* 折叠中的标题 */
+.notebook-fold-collapsed {
+  cursor: pointer;
+}
+
+.notebook-editor-prose .notebook-callout-header {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.4rem 0.65rem 0.35rem 0.45rem;
+  user-select: none;
+}
+
+.notebook-editor-prose .notebook-callout-drag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  border: none;
+  background: transparent;
+  color: #64748b;
+  cursor: grab;
+  font-size: 12px;
+  line-height: 1;
+  padding: 0;
+  border-radius: 0.25rem;
+}
+
+.notebook-editor-prose .notebook-callout-drag:active {
+  cursor: grabbing;
+}
+
+.notebook-editor-prose .notebook-callout-drag:hover {
+  background: rgb(15 23 42 / 0.06);
+}
+
+.notebook-editor-prose .notebook-callout-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  border: none;
+  background: transparent;
+  color: #475569;
+  cursor: pointer;
+  font-size: 12px;
+  padding: 0;
+  border-radius: 0.25rem;
+}
+
+.notebook-editor-prose .notebook-callout-toggle:hover {
+  background: rgb(15 23 42 / 0.06);
+}
+
+.notebook-editor-prose .notebook-callout-title-input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 600;
+  color: #334155;
+  outline: none;
+  padding: 0.1rem 0.25rem;
+}
+
+.notebook-editor-prose .notebook-callout-title-input::placeholder {
+  color: #94a3b8;
+  font-weight: 500;
+}
+
+.notebook-editor-prose .notebook-callout-body {
+  padding: 0 0.85rem 0.65rem 0.85rem;
+}
+
+.notebook-editor-prose .notebook-callout-body.is-collapsed {
+  display: none;
+}
+
+.notebook-editor-prose .notebook-callout-view.is-selected {
+  outline: 2px solid rgb(59 130 246 / 0.35);
+  outline-offset: 1px;
+}
+
+.notebook-editor-prose .notebook-callout > :first-child,
+.notebook-editor-prose .notebook-callout-body > :first-child {
+  margin-top: 0;
+}
+
+.notebook-editor-prose .notebook-callout > :last-child,
+.notebook-editor-prose .notebook-callout-body > :last-child {
+  margin-bottom: 0;
+}
+
+.notebook-editor-prose .notebook-callout[data-variant='info'],
+.notebook-editor-prose .notebook-callout-view[data-variant='info'] {
+  background: #eff6ff;
+  border-left-color: #3b82f6;
+}
+
+.notebook-editor-prose .notebook-callout[data-variant='tip'],
+.notebook-editor-prose .notebook-callout-view[data-variant='tip'] {
+  background: #ecfdf5;
+  border-left-color: #10b981;
+}
+
+.notebook-editor-prose .notebook-callout[data-variant='warning'],
+.notebook-editor-prose .notebook-callout-view[data-variant='warning'] {
+  background: #fffbeb;
+  border-left-color: #f59e0b;
+}
+
+.notebook-editor-prose .notebook-callout[data-variant='danger'],
+.notebook-editor-prose .notebook-callout-view[data-variant='danger'] {
+  background: #fef2f2;
+  border-left-color: #ef4444;
+}
+
+.notebook-editor-prose .notebook-callout[data-variant='note'],
+.notebook-editor-prose .notebook-callout-view[data-variant='note'] {
+  background: #f8fafc;
+  border-left-color: #64748b;
 }
 
 .notebook-editor-prose a {

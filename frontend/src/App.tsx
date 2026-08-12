@@ -10,6 +10,7 @@ import { TodoPage } from '@/pages/TodoPage';
 import { TradeNewsPage } from '@/pages/TradeNewsPage';
 import { NotebookPage } from '@/pages/NotebookPage';
 import { NotebookGraphPage } from '@/pages/NotebookGraphPage';
+import { PromptTemplatePage } from '@/pages/PromptTemplatePage';
 
 export default function App(): ReactElement {
   return (
@@ -18,6 +19,7 @@ export default function App(): ReactElement {
         <Route path="/" element={<MainLayout />}>
           <Route index element={<DashboardPage />} />
           <Route path="checklists" element={<ChecklistPage />} />
+          <Route path="prompt-templates" element={<PromptTemplatePage />} />
           <Route path="supplier-assessments" element={<SupplierAssessmentPage />} />
           <Route path="suppliers" element={<Navigate to="/supplier-assessments" replace />} />
           <Route path="assessments" element={<Navigate to="/supplier-assessments" replace />} />

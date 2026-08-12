@@ -9,6 +9,7 @@ const BLOCK_NODE_TYPES: ReadonlySet<string> = new Set([
   'hardBreak',
   'table',
   'tableRow',
+  'callout',
 ]);
 
 /** 默认空 Tiptap 文档 */
