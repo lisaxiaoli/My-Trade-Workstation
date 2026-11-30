@@ -25,6 +25,18 @@ export interface NotebookDetail {
   tags: NotebookTagSummary[];
 }
 
+export interface NotebookHeadingItem {
+  id: string;
+  title: string;
+  level: number;
+}
+
+export interface NotebookHeadingListResult {
+  notebookId: string;
+  notebookTitle: string;
+  items: NotebookHeadingItem[];
+}
+
 export interface NotebookListItem {
   id: string;
   title: string;

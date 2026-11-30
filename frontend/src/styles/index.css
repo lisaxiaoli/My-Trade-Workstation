@@ -1,5 +1,248 @@
 @import "tailwindcss";
 
+/* 主侧边栏：iCloud / Finder 风格 */
+.apple-main-sidebar.ant-layout-sider,
+.apple-main-sidebar.ant-layout-sider-light {
+  border-right: 0.5px solid rgba(60, 60, 67, 0.12);
+  background: #f5f5f7 !important;
+  font-family:
+    -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', 'PingFang SC',
+    'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+}
+
+.apple-main-sidebar .ant-layout-sider-children {
+  display: flex;
+  min-height: 100%;
+  flex-direction: column;
+}
+
+.apple-sidebar-brand {
+  display: flex;
+  height: 56px;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 10px 0 18px;
+}
+
+.apple-sidebar-title.ant-typography {
+  min-width: 0;
+  margin: 0 !important;
+  overflow: hidden;
+  color: #1d1d1f !important;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 20px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.apple-sidebar-collapse {
+  display: inline-flex;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #86868b;
+  cursor: pointer;
+  transition:
+    background-color 200ms ease,
+    color 200ms ease;
+}
+
+.apple-sidebar-collapse:hover {
+  background: #ebebed;
+  color: #1d1d1f;
+}
+
+.apple-main-sidebar.ant-layout-sider-collapsed .apple-sidebar-brand {
+  justify-content: center;
+  padding: 0;
+}
+
+.apple-sidebar-menu.ant-menu,
+.apple-sidebar-menu.ant-menu-light,
+.apple-sidebar-menu.ant-menu-root {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 4px 0 8px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  border-inline-end: none !important;
+  background: transparent !important;
+  color: #6e6e73;
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.apple-sidebar-menu .ant-menu-item-group + .ant-menu-item-group {
+  margin-top: 10px;
+}
+
+.apple-sidebar-menu .ant-menu-item-group-title {
+  height: auto;
+  padding: 8px 18px 6px !important;
+  color: #86868b !important;
+  font-size: 11px !important;
+  font-weight: 400;
+  line-height: 1;
+}
+
+.apple-sidebar-menu .ant-menu-item-group-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+}
+
+.apple-sidebar-menu .ant-menu-item {
+  display: flex !important;
+  height: 34px !important;
+  margin: 0 8px !important;
+  width: calc(100% - 16px) !important;
+  align-items: center !important;
+  gap: 12px;
+  border-radius: 8px !important;
+  background: transparent !important;
+  color: #6e6e73 !important;
+  font-size: 13px !important;
+  font-weight: 400 !important;
+  line-height: 34px !important;
+  transition:
+    background-color 200ms ease,
+    color 200ms ease;
+}
+
+.apple-sidebar-menu.ant-menu-inline .ant-menu-item {
+  padding-inline: 12px !important;
+}
+
+.apple-sidebar-menu .ant-menu-item .ant-menu-item-icon,
+.apple-sidebar-menu .ant-menu-item .anticon {
+  display: inline-flex !important;
+  width: 16px !important;
+  min-width: 16px !important;
+  height: 16px !important;
+  margin-inline-end: 0 !important;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  color: currentColor !important;
+  font-size: 16px;
+  line-height: 1;
+}
+
+.apple-sidebar-menu .ant-menu-item .ant-menu-item-icon + span,
+.apple-sidebar-menu .ant-menu-title-content {
+  margin-inline-start: 0 !important;
+  overflow: hidden;
+  color: inherit;
+  text-overflow: ellipsis;
+}
+
+.apple-sidebar-menu .ant-menu-item .ant-menu-item-icon + .ant-menu-title-content {
+  margin-inline-start: 0 !important;
+}
+
+.apple-sidebar-menu .ant-menu-item:not(.ant-menu-item-selected):hover,
+.apple-sidebar-menu .ant-menu-item:not(.ant-menu-item-selected).ant-menu-item-active {
+  background: #ebebed !important;
+  color: #515154 !important;
+}
+
+.apple-sidebar-menu .ant-menu-item-selected,
+.apple-sidebar-menu .ant-menu-item-selected:hover,
+.apple-sidebar-menu .ant-menu-item-selected.ant-menu-item-active {
+  background: #fff !important;
+  color: #1d1d1f !important;
+  font-weight: 500 !important;
+  box-shadow: none !important;
+}
+
+.apple-sidebar-menu .ant-menu-item-selected .ant-menu-item-icon,
+.apple-sidebar-menu .ant-menu-item-selected .anticon {
+  color: #1d1d1f !important;
+}
+
+.apple-sidebar-menu .ant-menu-item::after {
+  display: none !important;
+}
+
+.apple-sidebar-icon {
+  display: block;
+  width: 16px;
+  height: 16px;
+  flex: none;
+  color: currentColor;
+}
+
+.apple-sidebar-menu.ant-menu-inline-collapsed {
+  width: 60px;
+}
+
+.apple-sidebar-menu.ant-menu-inline-collapsed .ant-menu-item-group-title {
+  height: 12px;
+  padding: 6px 0 !important;
+  font-size: 0 !important;
+  line-height: 0;
+}
+
+.apple-sidebar-menu.ant-menu-inline-collapsed .ant-menu-item {
+  width: 34px !important;
+  margin-inline: 13px !important;
+  padding-inline: 9px !important;
+  gap: 0;
+}
+
+.apple-sidebar-menu.ant-menu-inline-collapsed .ant-menu-item .ant-menu-item-icon,
+.apple-sidebar-menu.ant-menu-inline-collapsed .ant-menu-item .anticon {
+  margin-inline-end: 0 !important;
+}
+
+.apple-sidebar-footer {
+  flex: none;
+  padding: 10px 8px 12px;
+  border-top: 0.5px solid rgba(60, 60, 67, 0.12);
+}
+
+.apple-sidebar-account {
+  display: flex;
+  width: 100%;
+  height: 34px;
+  align-items: center;
+  gap: 12px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #6e6e73;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 34px;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 200ms ease,
+    color 200ms ease;
+}
+
+.apple-sidebar-account:hover {
+  background: #ebebed;
+  color: #515154;
+}
+
+.apple-main-sidebar.ant-layout-sider-collapsed .apple-sidebar-account {
+  justify-content: center;
+  padding-inline: 0;
+}
+
 /* 清单单词卡：阴影与悬浮抬起 */
 .checklist-flashcard {
   box-shadow:
@@ -19,119 +262,612 @@
   z-index: 1;
 }
 
-/* 月历：今天 — 柔和底色 + 数字胶囊，避免硬描边 */
-.calendar-month-view .ant-picker-cell-today .ant-picker-calendar-date,
-.calendar-month-view .ant-picker-calendar-date-today {
-  border-color: transparent !important;
-  background: rgba(37, 99, 235, 0.05) !important;
-  border-radius: 12px;
-  box-shadow: inset 0 0 0 1px rgba(37, 99, 235, 0.1);
+/* 日程页：苹果日历。字号仅 15 / 13 / 11，字重仅 400 / 500 */
+.calendar-apple,
+.calendar-apple-modal,
+.calendar-apple-popup {
+  --fill: #f5f5f7;
+  --fill-hover: #ebebed;
+  --apple-text: #1d1d1f;
+  --apple-secondary: #86868b;
+  --apple-line: rgba(60, 60, 67, 0.18);
+  color: var(--apple-text);
+  font-size: 13px;
+  font-weight: 400;
+  font-family:
+    -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', 'PingFang SC',
+    'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
 }
 
-.calendar-month-view .ant-picker-cell-today .ant-picker-calendar-date-value,
-.calendar-month-view .ant-picker-calendar-date-today .ant-picker-calendar-date-value {
-  display: inline-flex !important;
+.calendar-apple {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100vh - 112px);
+  margin: -24px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.calendar-apple-banner {
+  padding: 12px 12px 0;
+}
+
+.calendar-apple-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  background: #fff;
+  border-bottom: 0.5px solid var(--apple-line);
+}
+
+.calendar-apple-spin.ant-spin-nested-loading,
+.calendar-apple-spin {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.calendar-apple-spin > .ant-spin-container {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.calendar-apple-shell {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-columns: 200px minmax(0, 1fr) 292px;
+  min-height: 560px;
+  background: #fff;
+  transition: grid-template-columns 200ms ease;
+}
+
+.calendar-apple-shell.is-filter-collapsed {
+  grid-template-columns: 48px minmax(0, 1fr) 292px;
+}
+
+.calendar-apple-sidebar {
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  padding: 12px 8px;
+  background: var(--fill);
+  border-right: 0.5px solid var(--apple-line);
+}
+
+.calendar-apple-shell.is-filter-collapsed .calendar-apple-sidebar {
+  padding-inline: 6px;
+}
+
+.calendar-apple-main {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  padding: 8px 12px 12px;
+  overflow: auto;
+  background: #fff;
+}
+
+.calendar-apple-main .calendar-month-view {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  flex-direction: column;
+}
+
+.calendar-apple-detail {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  background: #fff;
+  border-left: 0.5px solid var(--apple-line);
+}
+
+@media (max-width: 1180px) {
+  .calendar-apple-shell {
+    grid-template-columns: 188px minmax(0, 1fr);
+  }
+
+  .calendar-apple-shell.is-filter-collapsed {
+    grid-template-columns: 48px minmax(0, 1fr);
+  }
+
+  .calendar-apple-detail {
+    grid-column: 1 / -1;
+    min-height: 320px;
+    border-top: 0.5px solid var(--apple-line);
+    border-left: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .calendar-apple-shell,
+  .calendar-apple-shell.is-filter-collapsed {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .calendar-apple-sidebar,
+  .calendar-apple-main {
+    border-right: none;
+    border-bottom: 0.5px solid var(--apple-line);
+  }
+}
+
+/* iOS 分段控件：外层浅灰，选中段白底，150ms 滑动 */
+.calendar-segment {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(36px, 1fr));
+  padding: 2px;
+  border-radius: 8px;
+  background: #e8e8ed;
+}
+
+.calendar-segment-thumb {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  left: 2px;
+  width: calc((100% - 4px) / 3);
+  border-radius: 6px;
+  background: #fff;
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.08),
+    0 0 0 0.5px rgba(0, 0, 0, 0.04);
+  transform: translateX(200%);
+  transition: transform 150ms ease;
+}
+
+.calendar-segment-item {
+  position: relative;
+  z-index: 1;
+  height: 24px;
+  padding: 0 10px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--apple-secondary);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 24px;
+  cursor: default;
+  transition: color 150ms ease;
+}
+
+.calendar-segment-item.is-active {
+  color: var(--apple-text);
+  font-weight: 500;
+}
+
+.calendar-segment-item:disabled {
+  opacity: 1;
+  color: var(--apple-secondary);
+}
+
+/* 主按钮：白底、0.5px 边、12px 圆角 */
+.calendar-apple .calendar-apple-btn.ant-btn,
+.calendar-apple-modal .ant-modal-footer .ant-btn,
+.calendar-apple-modal .ant-modal-confirm-btns .ant-btn {
+  height: 28px;
+  padding-inline: 12px;
+  border: 0.5px solid rgba(0, 0, 0, 0.16);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--apple-text);
+  font-size: 13px;
+  font-weight: 500;
+  box-shadow: none;
+  transition:
+    background-color 200ms ease,
+    transform 200ms ease,
+    border-color 200ms ease,
+    color 200ms ease;
+}
+
+.calendar-apple .calendar-apple-btn.ant-btn:not(:disabled):hover,
+.calendar-apple-modal .ant-modal-footer .ant-btn:not(:disabled):hover,
+.calendar-apple-modal .ant-modal-confirm-btns .ant-btn:not(:disabled):hover {
+  border-color: rgba(0, 0, 0, 0.16) !important;
+  background: var(--fill) !important;
+  color: var(--apple-text) !important;
+}
+
+.calendar-apple .calendar-apple-btn.ant-btn:not(:disabled):active,
+.calendar-apple-modal .ant-modal-footer .ant-btn:not(:disabled):active,
+.calendar-apple-modal .ant-modal-confirm-btns .ant-btn:not(:disabled):active {
+  transform: scale(0.98);
+}
+
+.calendar-apple-modal .ant-btn-primary.ant-btn-dangerous,
+.calendar-apple-modal .ant-btn-dangerous {
+  border: 0.5px solid rgba(255, 59, 48, 0.4) !important;
+  background: #fff !important;
+  color: #ff3b30 !important;
+}
+
+.calendar-apple-modal .ant-btn-dangerous:not(:disabled):hover {
+  border-color: rgba(255, 59, 48, 0.4) !important;
+  background: #fff5f5 !important;
+  color: #ff3b30 !important;
+}
+
+.calendar-apple .calendar-icon-btn.ant-btn {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--apple-secondary);
+  box-shadow: none;
+  transition:
+    background-color 200ms ease,
+    color 200ms ease;
+}
+
+.calendar-apple .calendar-icon-btn.ant-btn:not(:disabled):hover {
+  background: rgba(0, 0, 0, 0.04) !important;
+  color: var(--apple-text) !important;
+}
+
+.calendar-apple .calendar-icon-btn.ant-btn-dangerous:not(:disabled):hover {
+  background: rgba(255, 59, 48, 0.06) !important;
+  color: #ff3b30 !important;
+}
+
+.calendar-apple .calendar-apple-select.ant-select-single .ant-select-selector {
+  height: 28px !important;
+  border: 0.5px solid rgba(0, 0, 0, 0.15) !important;
+  border-radius: 8px !important;
+  background: #fff !important;
+  box-shadow: none !important;
+}
+
+.calendar-apple .calendar-apple-select .ant-select-selection-item,
+.calendar-apple .calendar-apple-select .ant-select-selection-placeholder {
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 26px !important;
+}
+
+.calendar-apple .calendar-apple-select.ant-select-focused .ant-select-selector {
+  border-color: rgba(0, 0, 0, 0.28) !important;
+  box-shadow: none !important;
+}
+
+.calendar-apple-popup.ant-select-dropdown {
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.calendar-apple-popup .ant-select-item {
+  min-height: 32px;
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.calendar-apple-popup .ant-select-item-option-selected {
+  background: var(--fill);
+  font-weight: 500;
+}
+
+.calendar-apple .calendar-apple-alert.ant-alert-info {
+  padding: 10px 12px;
+  border: none;
+  border-radius: 8px;
+  background: var(--fill);
+}
+
+.calendar-apple .calendar-apple-alert .ant-alert-icon {
+  color: var(--apple-secondary);
+}
+
+.calendar-apple .calendar-apple-alert .ant-alert-message {
+  color: var(--apple-text);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.calendar-apple .calendar-apple-alert .ant-alert-description {
+  color: var(--apple-secondary);
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.calendar-apple .ant-empty-description {
+  color: var(--apple-secondary);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.calendar-apple .ant-checkbox-inner {
+  width: 14px;
+  height: 14px;
+  border-color: #c7c7cc;
+  border-radius: 4px;
+  transition:
+    background-color 200ms ease,
+    border-color 200ms ease;
+}
+
+.calendar-apple .ant-checkbox-checked .ant-checkbox-inner {
+  border-color: #1d1d1f;
+  background-color: #1d1d1f;
+}
+
+.calendar-side-item {
+  border: none;
+  background: transparent;
+  color: var(--apple-secondary);
+  font-weight: 400;
+  cursor: pointer;
+  transition:
+    background-color 200ms ease,
+    color 200ms ease;
+}
+
+.calendar-side-item:hover {
+  background: rgba(255, 255, 255, 0.6);
+}
+
+.calendar-side-item.is-active,
+.calendar-side-item.is-active:hover {
+  background: #fff;
+  color: var(--apple-text);
+  font-weight: 500;
+}
+
+.calendar-task-card {
+  border: none;
+  background: var(--fill);
+  box-shadow: none;
+  transition: background-color 200ms ease;
+}
+
+.calendar-task-card:hover {
+  background: var(--fill-hover);
+}
+
+.calendar-nav-btn {
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 28px;
   height: 28px;
-  margin-inline: 2px;
-  margin-bottom: 4px;
-  border-radius: 999px;
-  background: linear-gradient(145deg, #60a5fa 0%, #2563eb 100%);
-  color: #fff !important;
-  font-weight: 600;
-  font-size: 13px;
-  line-height: 1;
-  box-shadow:
-    0 1px 2px rgba(37, 99, 235, 0.2),
-    0 4px 12px rgba(37, 99, 235, 0.22);
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--apple-secondary);
+  cursor: pointer;
+  transition:
+    background-color 200ms ease,
+    color 200ms ease,
+    transform 200ms ease;
 }
 
-/* 今天且被选中时，保持胶囊主视觉，单元格再略深一点 */
-.calendar-month-view .ant-picker-cell-today.ant-picker-cell-selected .ant-picker-calendar-date {
-  background: rgba(37, 99, 235, 0.08) !important;
-  box-shadow: inset 0 0 0 1px rgba(37, 99, 235, 0.16);
+.calendar-nav-btn:hover {
+  background: var(--fill);
+  color: var(--apple-text);
 }
 
-.calendar-month-view .ant-picker-cell-selected:not(.ant-picker-cell-today) .ant-picker-calendar-date {
-  background: #f8fafc;
-  border-radius: 12px;
-  box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.06);
+.calendar-nav-btn:active {
+  transform: scale(0.98);
 }
 
-/* 月历标题：年份 / 月份下拉看起来像可点击文本 */
-.calendar-month-view .calendar-header-select .ant-select-selector {
-  padding-inline: 4px !important;
-  font-size: 16px !important;
-  font-weight: 600;
-  color: #1e293b;
+/* 月历：0.5px 网格，今天为黑色实心圆 */
+.calendar-month-view .ant-picker-calendar {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  background: transparent;
 }
 
-.calendar-month-view .calendar-header-select .ant-select-selection-item {
-  padding-inline-end: 18px !important;
+.calendar-month-view .ant-picker-panel,
+.calendar-month-view .ant-picker-date-panel,
+.calendar-month-view .ant-picker-body {
+  display: flex !important;
+  flex: 1 1 auto;
+  min-height: 0;
+  flex-direction: column;
+  height: 100%;
+  background: transparent;
 }
 
-.calendar-month-view .calendar-header-select:hover .ant-select-selector {
-  background: #f1f5f9;
-  border-radius: 6px;
+.calendar-month-view .ant-picker-content {
+  width: 100%;
+  height: 100% !important;
+  table-layout: fixed;
+  border-collapse: collapse !important;
+  border-spacing: 0 !important;
 }
 
-/* 星期栏居中，不跟随日期角标左对齐 */
+.calendar-month-view .ant-picker-content tbody {
+  height: calc(100% - 28px);
+}
+
 .calendar-month-view .ant-picker-content thead th,
 .calendar-month-view .ant-picker-content thead td {
-  text-align: center !important;
-  padding-inline: 0 !important;
-}
-
-/* 月历去框线，提升呼吸感 */
-.calendar-month-view .ant-picker-panel,
-.calendar-month-view .ant-picker-body,
-.calendar-month-view .ant-picker-content,
-.calendar-month-view .ant-picker-content th,
-.calendar-month-view .ant-picker-content td {
+  height: 28px;
+  padding: 0 !important;
   border: none !important;
-}
-
-/* 行与行、列与列拉开间距，高亮态不会黏连 */
-.calendar-month-view .ant-picker-content {
-  border-collapse: separate !important;
-  border-spacing: 8px 12px !important;
+  color: var(--apple-secondary);
+  font-size: 11px;
+  font-weight: 500;
+  text-align: center !important;
 }
 
 .calendar-month-view .ant-picker-cell {
   padding: 0 !important;
+  height: 16.66%;
   vertical-align: top;
-}
-
-.calendar-month-view .ant-picker-calendar-date {
   border: none !important;
-  border-top: none !important;
-  margin: 0;
-  min-height: 100%;
-  border-radius: 12px;
-  padding-block: 4px 8px;
-  padding-inline: 6px;
+  box-shadow:
+    inset -0.5px 0 0 var(--apple-line),
+    inset 0 -0.5px 0 var(--apple-line);
 }
 
-/* 日期角标与任务条之间留白 */
+.calendar-month-view .ant-picker-content tbody tr:first-child .ant-picker-cell {
+  box-shadow:
+    inset 0 0.5px 0 var(--apple-line),
+    inset -0.5px 0 0 var(--apple-line),
+    inset 0 -0.5px 0 var(--apple-line);
+}
+
+.calendar-month-view .ant-picker-calendar-date,
+.calendar-month-view .ant-picker-calendar-date-today {
+  position: relative;
+  display: block;
+  width: auto;
+  height: 100%;
+  min-height: 88px;
+  margin: 0;
+  padding: 4px 6px 6px;
+  overflow: hidden;
+  border: none !important;
+  border-radius: 0;
+  background: transparent !important;
+  box-shadow: none !important;
+  text-align: start;
+  transition: background-color 200ms ease;
+}
+
+.calendar-month-view .ant-picker-cell:hover .ant-picker-calendar-date {
+  background: rgba(0, 0, 0, 0.03) !important;
+}
+
+.calendar-month-view .ant-picker-cell-selected .ant-picker-calendar-date,
+.calendar-month-view .ant-picker-cell-today.ant-picker-cell-selected .ant-picker-calendar-date {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
 .calendar-month-view .ant-picker-calendar-date-value {
-  margin-bottom: 4px;
+  float: right;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  margin: 0 0 4px;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--apple-text);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1;
+  box-shadow: none;
+  transition:
+    background-color 200ms ease,
+    color 200ms ease;
+}
+
+.calendar-month-view .ant-picker-cell:not(.ant-picker-cell-in-view) .ant-picker-calendar-date-value {
+  color: #c7c7cc;
+}
+
+.calendar-month-view .ant-picker-cell-today .ant-picker-calendar-date-value,
+.calendar-month-view .ant-picker-calendar-date-today .ant-picker-calendar-date-value {
+  background: #1d1d1f !important;
+  color: #fff !important;
+  font-weight: 500;
+}
+
+.calendar-month-view .ant-picker-cell-selected:not(.ant-picker-cell-today) .ant-picker-calendar-date-value {
+  background: #e8e8ed;
+  color: var(--apple-text) !important;
+  font-weight: 500;
 }
 
 .calendar-month-view .ant-picker-calendar-date-content {
-  margin-top: 2px;
+  height: auto !important;
+  margin-top: 0;
   padding-top: 0;
+  overflow: visible !important;
   clear: both;
+  text-align: start;
 }
 
-.calendar-month-view .calendar-holiday-label {
-  max-width: 100%;
+.calendar-month-view .calendar-header-select .ant-select-selector {
+  height: 28px !important;
+  padding-inline: 4px !important;
+  color: var(--apple-text) !important;
+  font-size: 15px !important;
+  font-weight: 500 !important;
 }
 
-/* 单日任务：默认最多约 4 行高度；滚动条仅悬停时出现 */
+.calendar-month-view .calendar-header-select .ant-select-selection-item {
+  padding-inline-end: 18px !important;
+  font-weight: 500;
+  line-height: 28px !important;
+}
+
+.calendar-month-view .calendar-header-select:hover .ant-select-selector {
+  border-radius: 8px;
+  background: var(--fill);
+  transition: background-color 200ms ease;
+}
+
+/* 日期数字靠右，节日图标贴在数字左侧同一行 */
+.calendar-month-view .calendar-holiday-mark {
+  position: absolute;
+  top: 9px;
+  right: 30px;
+  left: auto;
+  z-index: 1;
+  display: inline-flex;
+  color: #ff3b30;
+  cursor: default;
+  transition: opacity 200ms ease;
+}
+
+.calendar-month-view .calendar-holiday-mark:hover {
+  opacity: 0.72;
+}
+
+.calendar-month-view .calendar-day-tasks {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.calendar-month-view .calendar-day-task {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 16px;
+  color: var(--apple-text);
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 16px;
+}
+
+.calendar-month-view .calendar-day-task-bar {
+  flex: none;
+  width: 3px;
+  height: 10px;
+  border-radius: 99px;
+}
+
+.calendar-month-view .calendar-day-task.is-done {
+  color: var(--apple-secondary);
+  text-decoration: line-through;
+}
+
+.calendar-month-view .calendar-cell-extra.is-outside .calendar-day-task {
+  color: #c7c7cc;
+}
+
+/* 单日任务：默认最多约 4 行；滚动条仅悬停时出现 */
 .calendar-month-view .calendar-day-tasks--scroll {
-  max-height: calc(4 * 1.25rem + 3 * 0.125rem);
+  max-height: calc(4 * 16px + 3 * 2px);
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
@@ -141,7 +877,7 @@
 .calendar-month-view .calendar-day-tasks--scroll:focus-within,
 .calendar-month-view .calendar-day-tasks--scroll:active {
   scrollbar-width: thin;
-  scrollbar-color: rgba(148, 163, 184, 0.7) transparent;
+  scrollbar-color: rgba(0, 0, 0, 0.28) transparent;
 }
 
 .calendar-month-view .calendar-day-tasks--scroll::-webkit-scrollbar {
@@ -163,33 +899,77 @@
 .calendar-month-view .calendar-day-tasks--scroll:hover::-webkit-scrollbar-thumb,
 .calendar-month-view .calendar-day-tasks--scroll:focus-within::-webkit-scrollbar-thumb,
 .calendar-month-view .calendar-day-tasks--scroll:active::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.7);
+  background: rgba(0, 0, 0, 0.28);
 }
 
 .calendar-month-view .calendar-day-tasks--scroll::-webkit-scrollbar-track {
   background: transparent;
 }
 
-/* 节日悬停：60% 不透明白底 + 箭头同色 */
 .holiday-hover-tooltip .ant-tooltip-arrow::before,
 .holiday-hover-tooltip .ant-tooltip-arrow::after {
-  background: rgba(255, 255, 255, 0.6) !important;
+  background: rgba(255, 255, 255, 0.92) !important;
 }
 
-.calendar-month-view .ant-picker-cell-today .ant-picker-calendar-date-content,
-.calendar-month-view .ant-picker-calendar-date-today .ant-picker-calendar-date-content {
-  margin-top: 4px;
-  padding-top: 0;
-}
-
-.calendar-month-view .ant-picker-cell:hover .ant-picker-calendar-date {
-  background: rgba(15, 23, 42, 0.03) !important;
-}
-
-.calendar-month-view .ant-picker-content thead th {
-  color: #94a3b8;
+.calendar-apple-modal .ant-modal-title,
+.calendar-apple-modal .ant-modal-confirm-title {
+  color: var(--apple-text);
+  font-size: 15px;
   font-weight: 500;
-  padding-block: 4px 2px !important;
+}
+
+.calendar-apple-modal .ant-modal-confirm-content,
+.calendar-apple-modal .ant-form-item-label > label {
+  color: var(--apple-secondary);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.calendar-apple-modal .ant-form-item-label > label {
+  color: var(--apple-text);
+  font-weight: 500;
+}
+
+.calendar-apple-modal .ant-input,
+.calendar-apple-modal .ant-input-affix-wrapper,
+.calendar-apple-modal .ant-picker {
+  border: 0.5px solid rgba(0, 0, 0, 0.15);
+  border-radius: 8px;
+  box-shadow: none;
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.calendar-apple-modal .ant-input:hover,
+.calendar-apple-modal .ant-input-affix-wrapper:hover,
+.calendar-apple-modal .ant-picker:hover,
+.calendar-apple-modal .ant-input:focus,
+.calendar-apple-modal .ant-input-affix-wrapper-focused,
+.calendar-apple-modal .ant-picker-focused {
+  border-color: rgba(0, 0, 0, 0.28);
+  box-shadow: none;
+}
+
+.calendar-apple-modal .calendar-priority-chip {
+  border: 0.5px solid rgba(0, 0, 0, 0.12);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--apple-text);
+  font-size: 13px;
+  font-weight: 400;
+  transition:
+    background-color 200ms ease,
+    border-color 200ms ease,
+    transform 200ms ease;
+}
+
+.calendar-apple-modal .calendar-priority-chip:hover {
+  background: var(--fill);
+}
+
+.calendar-apple-modal .calendar-priority-chip.is-active {
+  border-color: transparent;
+  font-weight: 500;
 }
 
 /* 笔记本富文本 */
@@ -266,6 +1046,13 @@
 .notebook-editor-prose h9 {
   position: relative;
   padding-left: 1.25em;
+  scroll-margin-top: 88px;
+}
+
+.notebook-editor-prose .notebook-heading-link-target {
+  background: linear-gradient(to right, rgb(254 243 199 / 0.95), transparent 72%);
+  transition: background-color 240ms ease;
+  border-radius: 0.25rem;
 }
 
 .notebook-heading-fold-button {
@@ -303,6 +1090,41 @@
 }
 
 .notebook-heading-fold-button:hover {
+  background: rgb(37 99 235 / 0.1);
+  color: #2563eb;
+}
+
+.notebook-heading-copy-link-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.1em;
+  height: 1.1em;
+  margin-left: 0.4em;
+  padding: 0;
+  border: 0;
+  border-radius: 0.25em;
+  background: transparent;
+  color: #94a3b8;
+  cursor: pointer;
+  vertical-align: middle;
+  opacity: 0;
+  transition: opacity 120ms ease, background-color 120ms ease, color 120ms ease;
+}
+
+.notebook-editor-prose h1:hover .notebook-heading-copy-link-button,
+.notebook-editor-prose h2:hover .notebook-heading-copy-link-button,
+.notebook-editor-prose h3:hover .notebook-heading-copy-link-button,
+.notebook-editor-prose h4:hover .notebook-heading-copy-link-button,
+.notebook-editor-prose h5:hover .notebook-heading-copy-link-button,
+.notebook-editor-prose h6:hover .notebook-heading-copy-link-button,
+.notebook-editor-prose h7:hover .notebook-heading-copy-link-button,
+.notebook-editor-prose h8:hover .notebook-heading-copy-link-button,
+.notebook-editor-prose h9:hover .notebook-heading-copy-link-button {
+  opacity: 1;
+}
+
+.notebook-heading-copy-link-button:hover {
   background: rgb(37 99 235 / 0.1);
   color: #2563eb;
 }
@@ -360,6 +1182,75 @@
 
 .notebook-editor-prose li {
   display: list-item;
+}
+
+/* 待办框列表 */
+.notebook-editor-prose ul[data-type='taskList'],
+.notebook-editor-prose ul.notebook-task-list {
+  list-style: none;
+  padding-left: 0.15em;
+  margin: 0 0 0.75em;
+}
+
+.notebook-editor-prose ul[data-type='taskList'] li,
+.notebook-editor-prose ul.notebook-task-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: 0.2em 0;
+}
+
+.notebook-editor-prose ul[data-type='taskList'] li > label,
+.notebook-editor-prose ul.notebook-task-list li > label {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  margin-top: 0.28em;
+  user-select: none;
+}
+
+.notebook-editor-prose ul[data-type='taskList'] li > label input[type='checkbox'],
+.notebook-editor-prose ul.notebook-task-list li > label input[type='checkbox'] {
+  width: 0.95rem;
+  height: 0.95rem;
+  margin: 0;
+  accent-color: #2563eb;
+  cursor: pointer;
+}
+
+.notebook-editor-prose ul[data-type='taskList'] li > div,
+.notebook-editor-prose ul.notebook-task-list li > div {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.notebook-editor-prose ul[data-type='taskList'] li > div > p,
+.notebook-editor-prose ul.notebook-task-list li > div > p {
+  margin-top: 0;
+  margin-bottom: 0.25em;
+}
+
+.notebook-editor-prose ul[data-type='taskList'] li[data-checked='true'] > div > p,
+.notebook-editor-prose ul.notebook-task-list li[data-checked='true'] > div > p,
+.notebook-editor-prose
+  ul[data-type='taskList']
+  li[data-checked='true']
+  > div
+  > :is(h1, h2, h3, h4, h5, h6, h7, h8, h9),
+.notebook-editor-prose
+  ul.notebook-task-list
+  li[data-checked='true']
+  > div
+  > :is(h1, h2, h3, h4, h5, h6, h7, h8, h9) {
+  color: #64748b;
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
+
+.notebook-editor-prose ul[data-type='taskList'] ul[data-type='taskList'],
+.notebook-editor-prose ul.notebook-task-list ul.notebook-task-list {
+  margin: 0.25em 0 0.35em;
+  padding-left: 1.25em;
 }
 
 /* 正文有序列表：序号与文字默认间距 */

@@ -19,6 +19,7 @@ import {
   NotebookBacklinkListResult,
   NotebookDetail,
   NotebookGraphResult,
+  NotebookHeadingListResult,
   NotebookListResult,
 } from './notebook.types';
 import type { StructureNotebookTextResult } from './notebook-ai.service';
@@ -38,6 +39,11 @@ export class NotebookController {
   @Get('graph')
   getGraph(): Promise<NotebookGraphResult> {
     return this.notebookService.getGraph();
+  }
+
+  @Get(':id/headings')
+  getHeadings(@Param('id') id: string): Promise<NotebookHeadingListResult> {
+    return this.notebookService.getHeadings(id);
   }
 
   @Post('ensure-by-title')

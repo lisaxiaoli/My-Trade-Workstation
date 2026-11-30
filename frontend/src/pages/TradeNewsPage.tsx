@@ -2,6 +2,7 @@ import type { ReactElement } from 'react';
 import {
   Button,
   Card,
+  DatePicker,
   Empty,
   Input,
   Pagination,
@@ -12,7 +13,13 @@ import {
 } from 'antd';
 import { LinkOutlined, ReloadOutlined, SyncOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
-import { useTradeNews } from '@/hooks/use-trade-news';
+import type { Dayjs } from 'dayjs';
+import {
+  useTradeNews,
+  type TradeNewsDatePreset,
+} from '@/hooks/use-trade-news';
+
+const { RangePicker } = DatePicker;
 
 const TOPIC_COLOR: Record<string, string> = {
   packaging: 'purple',
@@ -25,6 +32,17 @@ const TOPIC_COLOR: Record<string, string> = {
   policy: 'geekblue',
   other: 'default',
 };
+
+const DATE_PRESET_OPTIONS: Array<{
+  value: TradeNewsDatePreset;
+  label: string;
+}> = [
+  { value: 'all', label: '全部时间' },
+  { value: '7d', label: '近 7 天' },
+  { value: '30d', label: '近 30 天' },
+  { value: '90d', label: '近 90 天' },
+  { value: 'custom', label: '自定义' },
+];
 
 function topicLabel(
   topic: string,
@@ -51,15 +69,29 @@ export function TradeNewsPage(): ReactElement {
     topic,
     source,
     keyword,
+    datePreset,
+    dateRange,
     meta,
     latestSync,
     setTopic,
     setSource,
     setKeyword,
+    setDatePreset,
+    setDateRange,
     setPage,
     reload,
     syncNow,
   } = useTradeNews();
+
+  const handleRangeChange = (
+    values: [Dayjs | null, Dayjs | null] | null,
+  ): void => {
+    if (!values?.[0] || !values[1]) {
+      setDateRange(null);
+      return;
+    }
+    setDateRange([values[0], values[1]]);
+  };
 
   return (
     <div className="flex flex-col gap-4">
@@ -113,6 +145,20 @@ export function TradeNewsPage(): ReactElement {
             }))}
             onChange={(v) => setSource(v ?? '')}
           />
+          <Select
+            style={{ width: 120 }}
+            value={datePreset === 'custom' ? 'custom' : datePreset}
+            options={DATE_PRESET_OPTIONS}
+            onChange={(v: TradeNewsDatePreset) => setDatePreset(v)}
+          />
+          <RangePicker
+            allowClear
+            value={dateRange}
+            disabledDate={(current) =>
+              Boolean(current && current.isAfter(dayjs().endOf('day')))
+            }
+            onChange={handleRangeChange}
+          />
           <Input.Search
             allowClear
             placeholder="搜索标题 / 摘要"
@@ -123,7 +169,13 @@ export function TradeNewsPage(): ReactElement {
         </Space>
 
         {items.length === 0 && !loading ? (
-          <Empty description="暂无资讯，请先点击「立即同步」" />
+          <Empty
+            description={
+              dateRange
+                ? '该时间范围内暂无资讯'
+                : '暂无资讯，请先点击「立即同步」'
+            }
+          />
         ) : (
           <div className="flex flex-col gap-3">
             {items.map((item) => (

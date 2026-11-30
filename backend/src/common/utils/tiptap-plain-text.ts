@@ -6,6 +6,8 @@ const BLOCK_NODE_TYPES: ReadonlySet<string> = new Set([
   'listItem',
   'bulletList',
   'orderedList',
+  'taskList',
+  'taskItem',
   'hardBreak',
   'table',
   'tableRow',
@@ -69,7 +71,7 @@ function collectText(node: unknown, chunks: string[]): void {
   const current = node as {
     type?: string;
     text?: string;
-    attrs?: { title?: unknown };
+    attrs?: { title?: unknown; headingTitle?: unknown };
     content?: unknown[];
   };
 
@@ -86,8 +88,16 @@ function collectText(node: unknown, chunks: string[]): void {
   if (current.type === 'notebookLink') {
     const title =
       typeof current.attrs?.title === 'string' ? current.attrs.title.trim() : '';
-    if (title) {
+    const headingTitle =
+      typeof current.attrs?.headingTitle === 'string'
+        ? current.attrs.headingTitle.trim()
+        : '';
+    if (title && headingTitle) {
+      chunks.push(`${title} / ${headingTitle}`);
+    } else if (title) {
       chunks.push(title);
+    } else if (headingTitle) {
+      chunks.push(headingTitle);
     }
     return;
   }

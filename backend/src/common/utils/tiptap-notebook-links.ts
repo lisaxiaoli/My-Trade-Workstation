@@ -1,6 +1,8 @@
 export interface NotebookLinkTarget {
   notebookId: string;
   title: string;
+  headingId?: string;
+  headingTitle?: string;
 }
 
 export interface NotebookSnippetPart {
@@ -14,7 +16,10 @@ interface TiptapNode {
   attrs?: {
     notebookId?: unknown;
     title?: unknown;
+    headingId?: unknown;
+    headingTitle?: unknown;
     broken?: unknown;
+    brokenHeading?: unknown;
     pending?: unknown;
   };
   content?: TiptapNode[];
@@ -44,10 +49,16 @@ export function extractPendingLinkTitles(doc: unknown): string[] {
 export function resolveNotebookLinkNodes(
   doc: Record<string, unknown>,
   liveTitles: Map<string, string>,
+  liveHeadingTitlesByNotebookId: Map<string, Map<string, string>> = new Map(),
   titleToId: Map<string, string> = new Map(),
 ): { content: Record<string, unknown>; changed: boolean } {
   const clone = structuredClone(doc) as TiptapNode;
-  const changed = applyResolve(clone, liveTitles, titleToId);
+  const changed = applyResolve(
+    clone,
+    liveTitles,
+    liveHeadingTitlesByNotebookId,
+    titleToId,
+  );
   return { content: clone as Record<string, unknown>, changed };
 }
 
@@ -138,6 +149,7 @@ function titleKey(title: string): string {
 function applyResolve(
   node: TiptapNode,
   liveTitles: Map<string, string>,
+  liveHeadingTitlesByNotebookId: Map<string, Map<string, string>>,
   titleToId: Map<string, string>,
 ): boolean {
   let changed = false;
@@ -146,6 +158,8 @@ function applyResolve(
     let notebookId =
       typeof attrs.notebookId === 'string' ? attrs.notebookId.trim() : '';
     const cachedTitle = typeof attrs.title === 'string' ? attrs.title.trim() : '';
+    const headingId =
+      typeof attrs.headingId === 'string' ? attrs.headingId.trim() : '';
     const isPending = attrs.pending === true || !notebookId;
 
     if (isPending && cachedTitle) {
@@ -166,6 +180,10 @@ function applyResolve(
         }
         if (attrs.broken === true) {
           attrs.broken = false;
+          changed = true;
+        }
+        if (attrs.brokenHeading === true) {
+          attrs.brokenHeading = false;
           changed = true;
         }
         node.attrs = attrs;
@@ -196,9 +214,34 @@ function applyResolve(
         attrs.pending = false;
         changed = true;
       }
+
+      const headingTitles = liveHeadingTitlesByNotebookId.get(notebookId);
+      if (headingId) {
+        const liveHeadingTitle = headingTitles?.get(headingId);
+        if (liveHeadingTitle) {
+          if (attrs.headingTitle !== liveHeadingTitle) {
+            attrs.headingTitle = liveHeadingTitle;
+            changed = true;
+          }
+          if (attrs.brokenHeading === true) {
+            attrs.brokenHeading = false;
+            changed = true;
+          }
+        } else if (attrs.brokenHeading !== true) {
+          attrs.brokenHeading = true;
+          changed = true;
+        }
+      } else if (attrs.brokenHeading === true) {
+        attrs.brokenHeading = false;
+        changed = true;
+      }
     } else {
       if (attrs.broken !== true) {
         attrs.broken = true;
+        changed = true;
+      }
+      if (attrs.brokenHeading === true) {
+        attrs.brokenHeading = false;
         changed = true;
       }
       if (attrs.pending === true) {
@@ -213,7 +256,7 @@ function applyResolve(
     return false;
   }
   for (const child of node.content) {
-    if (applyResolve(child, liveTitles, titleToId)) {
+    if (applyResolve(child, liveTitles, liveHeadingTitlesByNotebookId, titleToId)) {
       changed = true;
     }
   }
@@ -313,12 +356,16 @@ function inlineNodesToParts(
         typeof node.attrs?.notebookId === 'string' ? node.attrs.notebookId.trim() : '';
       const cachedTitle =
         typeof node.attrs?.title === 'string' ? node.attrs.title.trim() : '';
+      const cachedHeadingTitle =
+        typeof node.attrs?.headingTitle === 'string'
+          ? node.attrs.headingTitle.trim()
+          : '';
       const label =
         notebookId === targetNotebookId
           ? displayTitle.trim() || cachedTitle || '未命名'
           : cachedTitle || '未命名';
       parts.push({
-        text: label,
+        text: cachedHeadingTitle ? `${label} / ${cachedHeadingTitle}` : label,
         highlight: notebookId === targetNotebookId,
       });
       continue;

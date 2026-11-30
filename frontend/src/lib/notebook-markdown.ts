@@ -15,7 +15,10 @@ export function looksLikeMarkdown(text: string): boolean {
   if (/^#{1,9}\s+\S/m.test(sample)) {
     score += 3;
   }
-  if (/^\s{0,3}([-*+]|\d+\.)\s+\S/m.test(sample)) {
+  if (/^\s{0,3}([-*+]|\d+[.,、．)])\s+\S/m.test(sample)) {
+    score += 2;
+  }
+  if (/^\s{0,3}[-*+]\s+\[[ xX]\]\s+\S/m.test(sample)) {
     score += 2;
   }
   if (/^```[\s\S]*?```/m.test(sample)) {
@@ -40,11 +43,19 @@ export function looksLikeMarkdown(text: string): boolean {
   return score >= 2;
 }
 
+export interface MarkdownToHtmlOptions {
+  /** 单换行转为 <br>，用于豆包等来源恢复行结构 */
+  breaks?: boolean;
+}
+
 /**
  * 将 Markdown 转为可供 Tiptap insertContent 的 HTML。
- * 支持 H1–H9、列表、引用、代码块、粗斜体、链接等。
+ * 支持 H1–H9、列表、待办框列表、引用、代码块、粗斜体、链接等。
  */
-export function markdownToHtml(markdown: string): string {
+export function markdownToHtml(
+  markdown: string,
+  options: MarkdownToHtmlOptions = {},
+): string {
   const normalized = markdown.replace(/\r\n?/g, '\n').trim();
   if (!normalized) {
     return '';
@@ -56,7 +67,7 @@ export function markdownToHtml(markdown: string): string {
   const html = marked.parse(withDeepHeadings, {
     async: false,
     gfm: true,
-    breaks: false,
+    breaks: options.breaks === true,
   });
 
   return typeof html === 'string' ? html.trim() : '';

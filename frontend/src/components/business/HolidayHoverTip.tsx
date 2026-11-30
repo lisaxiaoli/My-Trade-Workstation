@@ -15,17 +15,17 @@ function HolidayHoverContent({
   const countryName = countryCode ? getCountryName(countryCode) : null;
 
   return (
-    <div className="min-w-[160px] max-w-[240px] text-slate-700">
+    <div className="min-w-[160px] max-w-[240px] text-[#1d1d1f]">
       {countryName ? (
-        <div className="mb-1.5 border-b border-slate-200/80 pb-1 text-xs text-slate-500">
+        <div className="mb-1.5 border-b border-black/8 pb-1 text-[11px] font-normal text-[#86868b]">
           {countryCode} {countryName}
         </div>
       ) : null}
       <ul className="m-0 list-none space-y-1.5 p-0">
         {holidays.map((item) => (
           <li key={item.id} className="leading-snug">
-            <div className="text-sm font-medium text-slate-800">{item.name}</div>
-            <div className="text-xs text-slate-500">{getHolidayTypeLabel(item.type)}</div>
+            <div className="text-[13px] font-medium text-[#1d1d1f]">{item.name}</div>
+            <div className="text-[11px] font-normal text-[#86868b]">{getHolidayTypeLabel(item.type)}</div>
           </li>
         ))}
       </ul>
@@ -60,11 +60,12 @@ export function HolidayHoverTip({
       classNames={{ root: 'holiday-hover-tooltip' }}
       styles={{
         body: {
-          backgroundColor: 'rgba(255, 255, 255, 0.6)',
-          color: '#334155',
-          boxShadow: '0 4px 16px rgba(15, 23, 42, 0.1)',
-          border: '1px solid rgba(15, 23, 42, 0.06)',
-          backdropFilter: 'blur(6px)',
+          backgroundColor: 'rgba(255, 255, 255, 0.92)',
+          color: '#1d1d1f',
+          boxShadow: '0 8px 24px rgba(0, 0, 0, 0.08)',
+          border: '0.5px solid rgba(0, 0, 0, 0.08)',
+          borderRadius: 8,
+          backdropFilter: 'blur(16px)',
         },
       }}
     >

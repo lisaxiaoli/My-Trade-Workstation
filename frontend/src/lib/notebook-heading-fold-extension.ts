@@ -17,10 +17,23 @@ interface ToggleHeadingFoldMeta {
   pos: number;
 }
 
+interface RevealHeadingMeta {
+  headingId: string;
+}
+
+declare module '@tiptap/core' {
+  interface Commands<ReturnType> {
+    notebookHeadingFold: {
+      revealHeadingById: (headingId: string) => ReturnType;
+    };
+  }
+}
+
 const headingFoldKey = new PluginKey<HeadingFoldPluginState>(
   'notebookHeadingFold',
 );
 const TOGGLE_META_KEY = 'notebookHeadingFoldToggle';
+const REVEAL_META_KEY = 'notebookHeadingFoldReveal';
 
 function readHeadingLevel(
   doc: ProseMirrorNode,
@@ -102,6 +115,15 @@ function createFoldButtonDecoration(
       side: -1,
     },
   );
+}
+
+function readHeadingId(doc: ProseMirrorNode, pos: number): string {
+  const node = doc.nodeAt(pos);
+  if (!node || node.type.name !== 'heading') {
+    return '';
+  }
+  const value = node.attrs.headingId as unknown;
+  return typeof value === 'string' ? value.trim() : '';
 }
 
 function isHeadingInsideOrderedList(
@@ -228,8 +250,90 @@ function mapCollapsedEntries(
     .filter((entry): entry is HeadingFoldEntry => entry !== null);
 }
 
+function findHeadingPosById(doc: ProseMirrorNode, headingId: string): number | null {
+  let found: number | null = null;
+  doc.descendants((node, pos) => {
+    if (node.type.name !== 'heading') {
+      return;
+    }
+    const currentHeadingId = readHeadingId(doc, pos);
+    if (currentHeadingId === headingId) {
+      found = pos;
+      return false;
+    }
+  });
+  return found;
+}
+
+function collectAncestorHeadingPositions(
+  doc: ProseMirrorNode,
+  headingPos: number,
+): number[] {
+  const targetLevel = readHeadingLevel(doc, headingPos);
+  if (targetLevel === null) {
+    return [];
+  }
+
+  const ancestors: Array<{ pos: number; level: number }> = [];
+  doc.descendants((node, pos) => {
+    if (node.type.name !== 'heading' || pos >= headingPos) {
+      return;
+    }
+
+    const level = readHeadingLevel(doc, pos);
+    if (level === null || level >= targetLevel) {
+      return;
+    }
+
+    while (ancestors.length > 0 && ancestors[ancestors.length - 1]!.level >= level) {
+      ancestors.pop();
+    }
+
+    const boundary = findFoldBoundary(doc, pos, level);
+    if (headingPos < boundary) {
+      ancestors.push({ pos, level });
+    }
+  });
+
+  return ancestors.map((item) => item.pos);
+}
+
+function revealHeading(
+  doc: ProseMirrorNode,
+  collapsed: HeadingFoldEntry[],
+  headingId: string,
+): HeadingFoldEntry[] {
+  const headingPos = findHeadingPosById(doc, headingId);
+  if (headingPos === null) {
+    return collapsed;
+  }
+
+  const revealPositions = new Set<number>([
+    headingPos,
+    ...collectAncestorHeadingPositions(doc, headingPos),
+  ]);
+  const next = collapsed.filter((entry) => !revealPositions.has(entry.pos));
+  return next.length === collapsed.length ? collapsed : next;
+}
+
 export const NotebookHeadingFold = Extension.create({
   name: 'notebookHeadingFold',
+
+  addCommands() {
+    return {
+      revealHeadingById:
+        (headingId: string) =>
+        ({ tr, dispatch }) => {
+          if (!headingId.trim()) {
+            return false;
+          }
+          if (dispatch) {
+            dispatch(tr.setMeta(REVEAL_META_KEY, { headingId }));
+          }
+          return true;
+        },
+    }
+  },
 
   addProseMirrorPlugins() {
     return [
@@ -263,6 +367,21 @@ export const NotebookHeadingFold = Extension.create({
                 collapsed = alreadyCollapsed
                   ? collapsed.filter((entry) => entry.pos !== toggle.pos)
                   : [...collapsed, { pos: toggle.pos, level }];
+                changed = true;
+              }
+            }
+
+            const reveal = tr.getMeta(REVEAL_META_KEY) as
+              | RevealHeadingMeta
+              | undefined;
+            if (reveal?.headingId) {
+              const nextCollapsed = revealHeading(
+                tr.doc,
+                collapsed,
+                reveal.headingId.trim(),
+              );
+              if (nextCollapsed !== collapsed) {
+                collapsed = nextCollapsed;
                 changed = true;
               }
             }

@@ -21,12 +21,13 @@ export function looksLikeStructuredPlainText(text: string): boolean {
     .map((line) => line.trim())
     .filter((line) => line.length > 0);
 
-  if (lines.length < 3) {
+  if (lines.length < 2) {
     return false;
   }
 
   let score = 0;
   let titleLike = 0;
+  let orderedCount = 0;
 
   for (let i = 0; i < lines.length; i += 1) {
     const line = lines[i];
@@ -35,7 +36,12 @@ export function looksLikeStructuredPlainText(text: string): boolean {
       titleLike += 1;
       continue;
     }
-    if (BULLET.test(line) || ORDERED_ITEM.test(line)) {
+    if (ORDERED_ITEM.test(line)) {
+      score += 1;
+      orderedCount += 1;
+      continue;
+    }
+    if (BULLET.test(line)) {
       score += 1;
       continue;
     }
@@ -53,6 +59,9 @@ export function looksLikeStructuredPlainText(text: string): boolean {
     }
   }
 
+  if (orderedCount >= 2) {
+    return true;
+  }
   return score >= 3 && titleLike >= 1;
 }
 

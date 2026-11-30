@@ -15,6 +15,11 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { buildNotebookBacklinkItems } from './notebook-backlink.util';
 import { loadNotebookGraph } from './notebook-graph.util';
 import {
+  extractNotebookHeadings,
+  ensureNotebookHeadingIds,
+  type NotebookHeadingSummary,
+} from './notebook-heading.util';
+import {
   rebuildNotebookOutboundLinks,
   syncInboundNotebookLinkTitles,
 } from './notebook-link.util';
@@ -36,6 +41,7 @@ import {
   NotebookBacklinkListResult,
   NotebookDetail,
   NotebookGraphResult,
+  NotebookHeadingListResult,
   NotebookListResult,
 } from './notebook.types';
 
@@ -97,7 +103,26 @@ export class NotebookService {
     if (!notebook) {
       throw new NotFoundException('笔记不存在');
     }
+    const content = await this.ensurePersistedHeadingIds(id, notebook.content);
+    notebook.content = content as Prisma.JsonValue;
     return toResolvedNotebookDetail(this.prisma, notebook);
+  }
+
+  async getHeadings(id: string): Promise<NotebookHeadingListResult> {
+    const notebook = await this.prisma.notebook.findUnique({
+      where: { id },
+      select: { id: true, title: true, content: true },
+    });
+    if (!notebook) {
+      throw new NotFoundException('笔记不存在');
+    }
+
+    const content = await this.ensurePersistedHeadingIds(id, notebook.content);
+    return {
+      notebookId: notebook.id,
+      notebookTitle: notebook.title,
+      items: extractNotebookHeadings(content),
+    };
   }
 
   async findBacklinks(id: string): Promise<NotebookBacklinkListResult> {
@@ -172,7 +197,7 @@ export class NotebookService {
 
     let content: Record<string, unknown>;
     try {
-      content = normalizeTiptapContent(dto.content);
+      content = ensureNotebookHeadingIds(dto.content).content;
     } catch (error) {
       throw new BadRequestException(error instanceof Error ? error.message : '正文格式无效');
     }
@@ -228,7 +253,7 @@ export class NotebookService {
     }
     if (dto.content !== undefined) {
       try {
-        normalizedContent = normalizeTiptapContent(dto.content);
+        normalizedContent = ensureNotebookHeadingIds(dto.content).content;
       } catch (error) {
         throw new BadRequestException(error instanceof Error ? error.message : '正文格式无效');
       }
@@ -289,5 +314,25 @@ export class NotebookService {
     }
     await this.prisma.notebook.delete({ where: { id } });
     this.logger.log(`[Notebook] 删除笔记 → ${existing.title} (${id})`);
+  }
+
+  private async ensurePersistedHeadingIds(
+    notebookId: string,
+    content: Prisma.JsonValue,
+  ): Promise<Record<string, unknown>> {
+    const { content: nextContent, changed } = ensureNotebookHeadingIds(content);
+    if (!changed) {
+      return nextContent;
+    }
+
+    await this.prisma.notebook.update({
+      where: { id: notebookId },
+      data: {
+        content: nextContent as Prisma.InputJsonValue,
+        plainText: extractPlainTextFromTiptap(nextContent),
+      },
+    });
+    this.logger.log(`[Notebook] 补齐标题锚点 → ${notebookId}`);
+    return nextContent;
   }
 }

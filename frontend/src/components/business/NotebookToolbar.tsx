@@ -3,8 +3,10 @@ import { Button, Input, Popover, Select, Space, Tooltip } from 'antd';
 import {
   BoldOutlined,
   ItalicOutlined,
+  UnderlineOutlined,
   OrderedListOutlined,
   UnorderedListOutlined,
+  CheckSquareOutlined,
   StrikethroughOutlined,
   CodeOutlined,
   LinkOutlined,
@@ -48,6 +50,7 @@ import {
 } from '@/lib/notebook-editor-font-size';
 import {
   NOTEBOOK_HEADING_LEVELS,
+  getActiveNotebookHeadingValue,
   type NotebookHeadingLevel,
 } from '@/lib/notebook-heading';
 
@@ -220,17 +223,7 @@ export function NotebookToolbar({
     editor.chain().focus().setHighlight({ color: value }).run();
   };
 
-  const currentHeadingValue = ((): string => {
-    if (!editor) {
-      return 'paragraph';
-    }
-    for (const level of NOTEBOOK_HEADING_LEVELS) {
-      if (editor.isActive('heading', { level })) {
-        return String(level);
-      }
-    }
-    return 'paragraph';
-  })();
+  const currentHeadingValue = getActiveNotebookHeadingValue(editor);
 
   const applyBlockType = (value: string): void => {
     if (!editor) {
@@ -327,6 +320,13 @@ export function NotebookToolbar({
           disabled={disabled}
           icon={<ItalicOutlined />}
           onClick={() => editor?.chain().focus().toggleItalic().run()}
+        />
+        <ToolbarButton
+          title="下划线"
+          active={editor?.isActive('underline')}
+          disabled={disabled}
+          icon={<UnderlineOutlined />}
+          onClick={() => editor?.chain().focus().toggleUnderline().run()}
         />
         <ToolbarButton
           title="删除线"
@@ -454,6 +454,13 @@ export function NotebookToolbar({
           disabled={disabled}
           icon={<OrderedListOutlined />}
           onClick={() => editor?.chain().focus().toggleOrderedList().run()}
+        />
+        <ToolbarButton
+          title="待办列表"
+          active={editor?.isActive('taskList')}
+          disabled={disabled}
+          icon={<CheckSquareOutlined />}
+          onClick={() => editor?.chain().focus().toggleTaskList().run()}
         />
         <ToolbarButton
           title="引用"

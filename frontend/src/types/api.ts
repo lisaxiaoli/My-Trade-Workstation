@@ -292,6 +292,18 @@ export interface NotebookDetail {
   tags: NotebookTagSummary[];
 }
 
+export interface NotebookHeadingItem {
+  id: string;
+  title: string;
+  level: number;
+}
+
+export interface NotebookHeadingListResult {
+  notebookId: string;
+  notebookTitle: string;
+  items: NotebookHeadingItem[];
+}
+
 /** 笔记本智能排版（豆包）响应 */
 export interface NotebookAiStructureResult {
   markdown: string;
@@ -512,4 +524,68 @@ export interface ExtractedPromptTemplate {
 
 export interface AutoFormatPromptDto {
   sourceText: string;
+}
+
+export type FobContainerType = '20GP' | '40GP' | '40HQ';
+
+export type FobChargeCode =
+  | 'trucking'
+  | 'thc'
+  | 'documentation'
+  | 'customs'
+  | 'vgm'
+  | 'port_security'
+  | 'seal'
+  | 'other';
+
+export type FobChargeBasis =
+  | 'per_container'
+  | 'per_shipment'
+  | 'per_cbm'
+  | 'per_weight'
+  | 'per_piece';
+
+export type FobChargeCurrency = 'CNY' | 'USD';
+
+export type FobPriceType = 'exw' | 'tax_included';
+
+export interface FobCharge {
+  id: string;
+  code: FobChargeCode;
+  name: string;
+  amount: number | null;
+  currency: FobChargeCurrency;
+  basis: FobChargeBasis;
+  confidence: 'estimated' | 'confirmed';
+  origin: 'ai' | 'manual';
+  included: boolean;
+  sourceTitle: string;
+  sourceUrl: string;
+  sourceDate: string;
+  note: string;
+}
+
+export interface FobCitation {
+  title: string;
+  url: string;
+  publishTime: string;
+  siteName: string;
+}
+
+export interface SearchFobLocalCostDto {
+  country: string;
+  province: string;
+  city: string;
+  address: string;
+  port: string;
+  containerType: FobContainerType;
+}
+
+export interface FobLocalCostSearchResult {
+  searchedAt: string;
+  locationLabel: string;
+  summary: string;
+  gaps: string[];
+  charges: FobCharge[];
+  citations: FobCitation[];
 }

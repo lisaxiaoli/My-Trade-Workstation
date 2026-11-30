@@ -49,6 +49,9 @@ type TagModalState =
 export function NotebookPage(): ReactElement {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
+  const [pendingFocusHeadingId, setPendingFocusHeadingId] = useState<string | null>(
+    null,
+  );
   const {
     tags,
     folders,
@@ -100,6 +103,7 @@ export function NotebookPage(): ReactElement {
     if (!id || id === selectedId) {
       return;
     }
+    setPendingFocusHeadingId(null);
     void selectNotebook(id).then(() => {
       const next = new URLSearchParams(searchParams);
       next.delete('id');
@@ -286,7 +290,10 @@ export function NotebookPage(): ReactElement {
               })
             }
             onDeleteTag={(id) => void handleDeleteTag(id)}
-            onSelect={(id) => void selectNotebook(id)}
+            onSelect={(id) => {
+              setPendingFocusHeadingId(null);
+              void selectNotebook(id);
+            }}
             onLoadMore={() => void loadMore()}
           />
         </div>
@@ -423,11 +430,17 @@ export function NotebookPage(): ReactElement {
               <div className="flex min-h-0 flex-1 flex-col">
                 <NotebookEditor
                   notebookId={selectedId}
+                  notebookTitle={draft.title}
                   editorRevision={editorRevision}
                   content={draft.content}
                   folderId={draft.folderId}
+                  focusHeadingId={pendingFocusHeadingId}
                   onContentChange={(content) => patchDraft({ content })}
-                  onOpenNotebook={(id) => void selectNotebook(id)}
+                  onOpenNotebook={(id, headingId) => {
+                    setPendingFocusHeadingId(headingId ?? null);
+                    void selectNotebook(id);
+                  }}
+                  onFocusHeadingDone={() => setPendingFocusHeadingId(null)}
                   onNotebookCreated={() => {
                     void refreshList();
                   }}
@@ -435,7 +448,10 @@ export function NotebookPage(): ReactElement {
                 <NotebookBacklinks
                   items={backlinkItems}
                   loading={backlinksLoading}
-                  onOpen={(id) => void selectNotebook(id)}
+                  onOpen={(id) => {
+                    setPendingFocusHeadingId(null);
+                    void selectNotebook(id);
+                  }}
                 />
               </div>
             )}

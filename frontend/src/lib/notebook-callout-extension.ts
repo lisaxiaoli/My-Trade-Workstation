@@ -66,7 +66,7 @@ export interface NotebookCalloutOptions {
 export const NotebookCallout = Node.create<NotebookCalloutOptions>({
   name: 'callout',
   group: 'block',
-  content: '(paragraph | heading | bulletList | orderedList)+',
+  content: '(paragraph | heading | bulletList | orderedList | taskList)+',
   defining: true,
   draggable: true,
   selectable: true,

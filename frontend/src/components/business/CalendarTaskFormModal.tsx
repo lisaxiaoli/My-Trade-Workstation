@@ -45,14 +45,15 @@ function PriorityPicker({ value, onChange }: PriorityPickerProps): ReactElement 
             key={option.value}
             type="button"
             onClick={() => onChange?.(option.value)}
-            className={`rounded-md px-3 py-1.5 text-sm font-medium transition-all ${
-              selected ? 'ring-2 ring-offset-1' : 'opacity-80 hover:opacity-100'
-            }`}
-            style={{
-              color: PRIORITY_COLOR[option.value],
-              backgroundColor: PRIORITY_BG[option.value],
-              ['--tw-ring-color' as string]: PRIORITY_COLOR[option.value],
-            }}
+            className={`calendar-priority-chip px-3 py-1.5 ${selected ? 'is-active' : ''}`}
+            style={
+              selected
+                ? {
+                    color: PRIORITY_COLOR[option.value],
+                    backgroundColor: PRIORITY_BG[option.value],
+                  }
+                : undefined
+            }
           >
             {option.label}
           </button>
@@ -126,6 +127,7 @@ export function CalendarTaskFormModal({
 
   return (
     <Modal
+      className="calendar-apple-modal"
       title={isEdit ? '编辑任务' : '新建任务'}
       open={open}
       onCancel={onCancel}

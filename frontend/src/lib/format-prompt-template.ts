@@ -23,6 +23,10 @@ interface CandidateMatch {
   innerText: string;
   /** 已有 {{key}} 时保留原 key */
   existingKey?: string;
+  /** 标准业务变量可指定固定 key */
+  keyHint?: string;
+  /** 标准业务变量可指定中文名称 */
+  labelHint?: string;
 }
 
 function isValidLength(text: string): boolean {
@@ -61,6 +65,41 @@ function collectQuotedCandidates(source: string): CandidateMatch[] {
   return results;
 }
 
+/** 识别“你是一个/一名/一位…”以及“请扮演…”中的身份角色 */
+function collectRoleCandidates(source: string): CandidateMatch[] {
+  const patterns: RegExp[] = [
+    /你是(?:一个|一名|一位)\s*([^，。；;！!\n]{2,80})/g,
+    /请扮演(?:一个|一名|一位)?\s*([^，。；;！!\n]{2,80})/g,
+    /角色设定\s*[：:]\s*([^，。；;！!\n]{2,80})/g,
+  ];
+  const results: CandidateMatch[] = [];
+
+  for (const pattern of patterns) {
+    pattern.lastIndex = 0;
+    let match: RegExpExecArray | null = pattern.exec(source);
+    while (match) {
+      const captured = match[1];
+      const innerText = captured.trim();
+      if (isValidLength(innerText)) {
+        const relativeStart = match[0].indexOf(captured);
+        const leadingWhitespace = captured.length - captured.trimStart().length;
+        const start = match.index + relativeStart + leadingWhitespace;
+        results.push({
+          start,
+          end: start + innerText.length,
+          fullText: innerText,
+          innerText,
+          keyHint: 'role',
+          labelHint: '身份角色',
+        });
+      }
+      match = pattern.exec(source);
+    }
+  }
+
+  return results;
+}
+
 function collectExistingPlaceholders(source: string): CandidateMatch[] {
   const results: CandidateMatch[] = [];
   EXISTING_PLACEHOLDER_RE.lastIndex = 0;
@@ -85,8 +124,8 @@ function overlaps(a: CandidateMatch, b: CandidateMatch): boolean {
 /** 按优先级去重：已有占位符优先，再按出现位置 */
 function pickNonOverlapping(candidates: CandidateMatch[]): CandidateMatch[] {
   const sorted = [...candidates].sort((a, b) => {
-    const aPri = a.existingKey ? 0 : 1;
-    const bPri = b.existingKey ? 0 : 1;
+    const aPri = a.existingKey ? 0 : a.keyHint ? 1 : 2;
+    const bPri = b.existingKey ? 0 : b.keyHint ? 1 : 2;
     if (aPri !== bPri) {
       return aPri - bPri;
     }
@@ -135,6 +174,7 @@ export function formatPromptToTemplate(sourceText: string): FormatPromptResult {
 
   const candidates = pickNonOverlapping([
     ...collectExistingPlaceholders(source),
+    ...collectRoleCandidates(source),
     ...collectQuotedCandidates(source),
   ]);
 
@@ -145,6 +185,9 @@ export function formatPromptToTemplate(sourceText: string): FormatPromptResult {
   const allocateKey = (candidate: CandidateMatch): string => {
     if (candidate.existingKey) {
       return candidate.existingKey;
+    }
+    if (candidate.keyHint) {
+      return candidate.keyHint;
     }
     const sampleKey = candidate.innerText;
     const reused = sampleToKey.get(sampleKey);
@@ -187,7 +230,9 @@ export function formatPromptToTemplate(sourceText: string): FormatPromptResult {
     }
     variables.push({
       key,
-      label: truncateLabel(candidate.innerText),
+      label:
+        candidate.labelHint ??
+        (key === 'role' ? '身份角色' : truncateLabel(candidate.innerText)),
       sample: candidate.existingKey ? undefined : candidate.innerText,
     });
   }

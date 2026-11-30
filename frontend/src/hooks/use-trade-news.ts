@@ -1,11 +1,15 @@
 import { useCallback, useEffect, useState } from 'react';
 import { message } from 'antd';
+import type { Dayjs } from 'dayjs';
+import dayjs from 'dayjs';
 import { tradeNewsApi } from '@/services/trade-news';
 import type {
   TradeNews,
   TradeNewsMeta,
   TradeNewsSyncLog,
 } from '@/types/api';
+
+export type TradeNewsDatePreset = 'all' | '7d' | '30d' | '90d' | 'custom';
 
 interface UseTradeNewsResult {
   loading: boolean;
@@ -17,11 +21,15 @@ interface UseTradeNewsResult {
   topic: string;
   source: string;
   keyword: string;
+  datePreset: TradeNewsDatePreset;
+  dateRange: [Dayjs, Dayjs] | null;
   meta: TradeNewsMeta | null;
   latestSync: TradeNewsSyncLog | null;
   setTopic: (value: string) => void;
   setSource: (value: string) => void;
   setKeyword: (value: string) => void;
+  setDatePreset: (value: TradeNewsDatePreset) => void;
+  setDateRange: (value: [Dayjs, Dayjs] | null) => void;
   setPage: (page: number) => void;
   reload: () => Promise<void>;
   syncNow: () => Promise<void>;
@@ -41,6 +49,16 @@ function formatSyncToast(log: TradeNewsSyncLog): string {
   return `同步完成，新增 ${inserted} 条`;
 }
 
+function rangeFromPreset(
+  preset: TradeNewsDatePreset,
+): [Dayjs, Dayjs] | null {
+  const end = dayjs().endOf('day');
+  if (preset === '7d') return [dayjs().subtract(6, 'day').startOf('day'), end];
+  if (preset === '30d') return [dayjs().subtract(29, 'day').startOf('day'), end];
+  if (preset === '90d') return [dayjs().subtract(89, 'day').startOf('day'), end];
+  return null;
+}
+
 export function useTradeNews(): UseTradeNewsResult {
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
@@ -51,6 +69,8 @@ export function useTradeNews(): UseTradeNewsResult {
   const [topic, setTopicState] = useState('');
   const [source, setSourceState] = useState('');
   const [keyword, setKeywordState] = useState('');
+  const [datePreset, setDatePresetState] = useState<TradeNewsDatePreset>('all');
+  const [dateRange, setDateRangeState] = useState<[Dayjs, Dayjs] | null>(null);
   const [meta, setMeta] = useState<TradeNewsMeta | null>(null);
   const [latestSync, setLatestSync] = useState<TradeNewsSyncLog | null>(null);
 
@@ -63,6 +83,10 @@ export function useTradeNews(): UseTradeNewsResult {
         topic: topic || undefined,
         source: source || undefined,
         keyword: keyword.trim() || undefined,
+        start: dateRange
+          ? dateRange[0].startOf('day').toISOString()
+          : undefined,
+        end: dateRange ? dateRange[1].endOf('day').toISOString() : undefined,
       });
       setItems(data.items);
       setTotal(data.total);
@@ -72,7 +96,7 @@ export function useTradeNews(): UseTradeNewsResult {
     } finally {
       setLoading(false);
     }
-  }, [page, pageSize, topic, source, keyword]);
+  }, [page, pageSize, topic, source, keyword, dateRange]);
 
   const loadMetaAndSync = useCallback(async (): Promise<void> => {
     try {
@@ -111,6 +135,18 @@ export function useTradeNews(): UseTradeNewsResult {
     setPage(1);
   };
 
+  const setDatePreset = (value: TradeNewsDatePreset): void => {
+    setDatePresetState(value);
+    setDateRangeState(rangeFromPreset(value));
+    setPage(1);
+  };
+
+  const setDateRange = (value: [Dayjs, Dayjs] | null): void => {
+    setDateRangeState(value);
+    setDatePresetState(value ? 'custom' : 'all');
+    setPage(1);
+  };
+
   const syncNow = async (): Promise<void> => {
     setSyncing(true);
     try {
@@ -142,11 +178,15 @@ export function useTradeNews(): UseTradeNewsResult {
     topic,
     source,
     keyword,
+    datePreset,
+    dateRange,
     meta,
     latestSync,
     setTopic,
     setSource,
     setKeyword,
+    setDatePreset,
+    setDateRange,
     setPage,
     reload: loadList,
     syncNow,

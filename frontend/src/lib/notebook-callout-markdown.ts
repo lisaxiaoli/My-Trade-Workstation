@@ -211,6 +211,10 @@ function nodeToMarkdown(node: ProseMirrorNode): string {
     return serializeOrderedListItems(node);
   }
 
+  if (name === 'taskList') {
+    return serializeTaskListItems(node);
+  }
+
   if (name === 'blockquote') {
     return node.content.content
       .map((child) => `> ${nodeToMarkdown(child).replace(/\n/g, '\n> ')}`)
@@ -259,6 +263,17 @@ function serializeOrderedListItems(node: ProseMirrorNode): string {
     .join('\n');
 }
 
+function serializeTaskListItems(node: ProseMirrorNode): string {
+  return node.content.content
+    .map((item) => {
+      const checked = item.attrs.checked === true;
+      const marker = checked ? '- [x]' : '- [ ]';
+      const lines = item.content.content.map((child) => nodeToMarkdown(child));
+      return `${marker} ${lines.join('\n').replace(/\n/g, `\n${' '.repeat(marker.length + 1)}`)}`;
+    })
+    .join('\n');
+}
+
 function inlineContentToMarkdown(node: ProseMirrorNode): string {
   const chunks: string[] = [];
   node.content.forEach((child) => {
@@ -270,6 +285,8 @@ function inlineContentToMarkdown(node: ProseMirrorNode): string {
           text = `**${text}**`;
         } else if (mark.type.name === 'italic') {
           text = `*${text}*`;
+        } else if (mark.type.name === 'underline') {
+          text = `<u>${text}</u>`;
         } else if (mark.type.name === 'strike') {
           text = `~~${text}~~`;
         } else if (mark.type.name === 'code') {
@@ -289,8 +306,14 @@ function inlineContentToMarkdown(node: ProseMirrorNode): string {
     if (child.type.name === 'notebookLink') {
       const linkTitle =
         typeof child.attrs.title === 'string' ? child.attrs.title.trim() : '';
+      const headingTitle =
+        typeof child.attrs.headingTitle === 'string'
+          ? child.attrs.headingTitle.trim()
+          : '';
       if (linkTitle) {
-        chunks.push(`[[${linkTitle}]]`);
+        chunks.push(
+          headingTitle ? `[[${linkTitle}#${headingTitle}]]` : `[[${linkTitle}]]`,
+        );
       }
     }
   });

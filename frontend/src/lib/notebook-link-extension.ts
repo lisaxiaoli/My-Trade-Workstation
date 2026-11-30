@@ -13,8 +13,11 @@ import { notebookApi } from '@/services/notebook';
 export interface NotebookLinkAttrs {
   notebookId: string | null;
   title: string;
+  headingId?: string | null;
+  headingTitle?: string;
   pending?: boolean;
   broken?: boolean;
+  brokenHeading?: boolean;
 }
 
 declare module '@tiptap/core' {
@@ -43,14 +46,28 @@ function linkClassName(pending: boolean, broken: boolean): string {
   return 'notebook-wiki-link';
 }
 
-function linkTooltip(title: string, pending: boolean, broken: boolean): string {
+function linkLabel(title: string, headingTitle: string): string {
+  return headingTitle ? `${title} / ${headingTitle}` : title;
+}
+
+function linkTooltip(
+  title: string,
+  headingTitle: string,
+  pending: boolean,
+  broken: boolean,
+  brokenHeading: boolean,
+): string {
+  const label = linkLabel(title, headingTitle);
   if (broken) {
     return '目标笔记已删除';
+  }
+  if (brokenHeading) {
+    return `目标标题已不存在：${label}`;
   }
   if (pending) {
     return `点击创建笔记「${title}」`;
   }
-  return `打开笔记：${title}`;
+  return headingTitle ? `打开标题：${label}` : `打开笔记：${title}`;
 }
 
 export const NotebookLink = Node.create<NotebookLinkOptions>({
@@ -73,14 +90,20 @@ export const NotebookLink = Node.create<NotebookLinkOptions>({
             ? {
                 notebookId: null,
                 title: props.title,
+                headingId: null,
+                headingTitle: '',
                 pending: true,
                 broken: false,
+                brokenHeading: false,
               }
             : {
-                notebookId: props.id,
-                title: props.title,
+                notebookId: props.notebookId,
+                title: props.notebookTitle,
+                headingId: props.headingId ?? null,
+                headingTitle: props.headingTitle ?? '',
                 pending: false,
                 broken: false,
+                brokenHeading: false,
               };
           editor
             .chain()
@@ -128,6 +151,23 @@ export const NotebookLink = Node.create<NotebookLinkOptions>({
           'data-title': (attributes.title as string) || '',
         }),
       },
+      headingId: {
+        default: null,
+        parseHTML: (element) => element.getAttribute('data-heading-id'),
+        renderHTML: (attributes) => {
+          if (!attributes.headingId) {
+            return {};
+          }
+          return { 'data-heading-id': attributes.headingId as string };
+        },
+      },
+      headingTitle: {
+        default: '',
+        parseHTML: (element) => element.getAttribute('data-heading-title') ?? '',
+        renderHTML: (attributes) => ({
+          'data-heading-title': (attributes.headingTitle as string) || '',
+        }),
+      },
       pending: {
         default: false,
         parseHTML: (element) => element.getAttribute('data-pending') === 'true',
@@ -142,6 +182,14 @@ export const NotebookLink = Node.create<NotebookLinkOptions>({
           'data-broken': attributes.broken ? 'true' : 'false',
         }),
       },
+      brokenHeading: {
+        default: false,
+        parseHTML: (element) =>
+          element.getAttribute('data-broken-heading') === 'true',
+        renderHTML: (attributes) => ({
+          'data-broken-heading': attributes.brokenHeading ? 'true' : 'false',
+        }),
+      },
     };
   },
 
@@ -154,16 +202,20 @@ export const NotebookLink = Node.create<NotebookLinkOptions>({
       typeof node.attrs.title === 'string' && node.attrs.title.trim()
         ? node.attrs.title.trim()
         : '未命名';
+    const headingTitle =
+      typeof node.attrs.headingTitle === 'string' ? node.attrs.headingTitle.trim() : '';
     const pending = node.attrs.pending === true || !node.attrs.notebookId;
     const broken = node.attrs.broken === true && !pending;
+    const brokenHeading = node.attrs.brokenHeading === true && !broken && !pending;
+    const label = linkLabel(title, headingTitle);
     return [
       'span',
       mergeAttributes(this.options.HTMLAttributes, HTMLAttributes, {
         'data-notebook-link': '',
         class: linkClassName(pending, broken),
-        title: linkTooltip(title, pending, broken),
+        title: linkTooltip(title, headingTitle, pending, broken, brokenHeading),
       }),
-      title,
+      label,
     ];
   },
 
@@ -194,7 +246,13 @@ export const NotebookLink = Node.create<NotebookLinkOptions>({
           });
           const items: NotebookLinkSuggestionItem[] = result.items
             .filter((item) => item.id !== excludeNotebookId)
-            .map((item) => ({ id: item.id, title: item.title }));
+            .map((item) => ({
+              id: item.id,
+              notebookId: item.id,
+              notebookTitle: item.title,
+              title: item.title,
+              kind: 'notebook' as const,
+            }));
 
           if (keyword) {
             const exact = items.some(
@@ -203,7 +261,10 @@ export const NotebookLink = Node.create<NotebookLinkOptions>({
             if (!exact) {
               items.push({
                 id: `create:${keyword}`,
+                notebookId: '',
+                notebookTitle: keyword,
                 title: keyword,
+                kind: 'create',
                 isCreate: true,
               });
             }

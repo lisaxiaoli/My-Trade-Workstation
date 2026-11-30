@@ -2,7 +2,7 @@ import type { ReactElement } from 'react';
 import { Calendar, Select } from 'antd';
 import type { Dayjs } from 'dayjs';
 import type { CalendarTask } from '@/types/api';
-import { PRIORITY_BG, PRIORITY_COLOR } from '@/lib/calendar-priority';
+import { PRIORITY_DOT } from '@/lib/calendar-priority';
 import type { HolidayLabel } from '@/hooks/use-calendar-holiday';
 import { HolidayHoverTip } from '@/components/business/HolidayHoverTip';
 
@@ -23,6 +23,29 @@ const MONTH_OPTIONS = Array.from({ length: 12 }, (_, index) => ({
   value: index,
   label: `${index + 1}月`,
 }));
+
+function ChevronIcon({ direction }: { direction: 'left' | 'right' }): ReactElement {
+  const d = direction === 'left' ? 'M10 3.5 5.5 8 10 12.5' : 'M6 3.5 10.5 8 6 12.5';
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path
+        d={d}
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function HolidayGlyph(): ReactElement {
+  return (
+    <svg width="8" height="8" viewBox="0 0 8 8" fill="none" aria-hidden="true">
+      <circle cx="4" cy="4" r="3" fill="currentColor" />
+    </svg>
+  );
+}
 
 export function CalendarMonthView({
   value,
@@ -49,14 +72,14 @@ export function CalendarMonthView({
         });
 
         return (
-          <div className="mb-3 flex items-center justify-center gap-1 px-1">
+          <div className="mb-2 flex items-center gap-0.5 px-1">
             <button
               type="button"
               aria-label="上个月"
-              className="flex h-8 w-8 items-center justify-center rounded-md text-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+              className="calendar-nav-btn"
               onClick={() => onChange(headerValue.subtract(1, 'month'))}
             >
-              &lt;
+              <ChevronIcon direction="left" />
             </button>
 
             <Select
@@ -66,7 +89,7 @@ export function CalendarMonthView({
               variant="borderless"
               popupMatchSelectWidth={false}
               className="calendar-header-select min-w-[5.5rem]"
-              classNames={{ popup: { root: 'min-w-[6rem]' } }}
+              classNames={{ popup: { root: 'calendar-apple-popup min-w-[6rem]' } }}
             />
 
             <Select
@@ -76,16 +99,16 @@ export function CalendarMonthView({
               variant="borderless"
               popupMatchSelectWidth={false}
               className="calendar-header-select min-w-[4rem]"
-              classNames={{ popup: { root: 'min-w-[5rem]' } }}
+              classNames={{ popup: { root: 'calendar-apple-popup min-w-[5rem]' } }}
             />
 
             <button
               type="button"
               aria-label="下个月"
-              className="flex h-8 w-8 items-center justify-center rounded-md text-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+              className="calendar-nav-btn"
               onClick={() => onChange(headerValue.add(1, 'month'))}
             >
-              &gt;
+              <ChevronIcon direction="right" />
             </button>
           </div>
         );
@@ -105,21 +128,21 @@ export function CalendarMonthView({
         const isOutsideMonth = current.month() !== panelMonth.month();
 
         return (
-          <div className={`${isOutsideMonth ? 'opacity-50' : ''}`}>
+          <div className={isOutsideMonth ? 'calendar-cell-extra is-outside' : 'calendar-cell-extra'}>
             {holidayLabel ? (
               <HolidayHoverTip
                 holidays={holidayLabel.holidays}
                 countryCode={activeCountry}
-                className="mb-1 block max-w-full"
+                className="calendar-holiday-mark"
               >
-                <div className="calendar-holiday-label truncate px-0.5 text-[11px] leading-4 text-rose-500/90">
-                  {holidayLabel.text}
-                </div>
+                <span className="inline-flex" aria-label={holidayLabel.fullText}>
+                  <HolidayGlyph />
+                </span>
               </HolidayHoverTip>
             ) : null}
             {tasks.length > 0 ? (
               <ul
-                className={`calendar-day-tasks m-0 list-none space-y-0.5 p-0 ${
+                className={`calendar-day-tasks m-0 list-none p-0 ${
                   tasks.length > MAX_TASK_ROWS ? 'calendar-day-tasks--scroll' : ''
                 }`}
                 onWheel={(event) => {
@@ -129,16 +152,14 @@ export function CalendarMonthView({
                 {tasks.map((task) => (
                   <li
                     key={task.id}
-                    className="truncate rounded px-1 text-[11px] leading-5"
-                    style={{
-                      color: PRIORITY_COLOR[task.priority],
-                      backgroundColor: PRIORITY_BG[task.priority],
-                      textDecoration: task.status === 'done' ? 'line-through' : undefined,
-                      opacity: task.status === 'done' ? 0.6 : 1,
-                    }}
+                    className={`calendar-day-task truncate ${task.status === 'done' ? 'is-done' : ''}`}
                     title={`${task.priority.toUpperCase()} ${task.title}`}
                   >
-                    {task.title}
+                    <span
+                      className="calendar-day-task-bar"
+                      style={{ backgroundColor: PRIORITY_DOT[task.priority] }}
+                    />
+                    <span className="truncate">{task.title}</span>
                   </li>
                 ))}
               </ul>

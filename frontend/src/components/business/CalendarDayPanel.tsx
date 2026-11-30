@@ -1,20 +1,14 @@
 import type { ReactElement } from 'react';
-import { Button, Checkbox, Empty, Modal, Typography } from 'antd';
-import {
-  DeleteOutlined,
-  EditOutlined,
-  PlusOutlined,
-} from '@ant-design/icons';
+import { Button, Checkbox, Empty, Modal } from 'antd';
+import { DeleteOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons';
 import type { Dayjs } from 'dayjs';
+import dayjs from 'dayjs';
 import type { CalendarTask, Holiday } from '@/types/api';
-import { PRIORITY_BG, PRIORITY_DOT } from '@/lib/calendar-priority';
-import {
-  HolidayHoverTip,
-} from '@/components/business/HolidayHoverTip';
+import { PRIORITY_DOT } from '@/lib/calendar-priority';
+import { HolidayHoverTip } from '@/components/business/HolidayHoverTip';
 import { getHolidayTypeLabel } from '@/lib/holiday-countries';
 import { TaskCountdown } from '@/components/business/TaskCountdown';
 import { useNow } from '@/hooks/use-now';
-import dayjs from 'dayjs';
 
 interface CalendarDayPanelProps {
   selectedDate: Dayjs;
@@ -44,6 +38,7 @@ export function CalendarDayPanel({
 
   const confirmDelete = (task: CalendarTask): void => {
     Modal.confirm({
+      className: 'calendar-apple-modal',
       title: '确认删除任务？',
       content: `将删除「${task.title}」，此操作不可恢复。`,
       okText: '删除',
@@ -54,39 +49,44 @@ export function CalendarDayPanel({
   };
 
   return (
-    <div className="flex h-full min-h-[320px] flex-col rounded-xl border border-slate-200 bg-white shadow-sm">
-      <div className="flex items-start justify-between gap-3 border-b border-slate-100 px-4 py-3">
-        <div>
-          <Typography.Title level={5} className="!mb-1">
+    <div className="flex h-full min-h-[320px] flex-col">
+      <div className="flex items-start justify-between gap-3 px-4 py-3">
+        <div className="min-w-0">
+          <div className="text-[15px] font-medium leading-5 text-[#1d1d1f]">
             {selectedDate.format('M月D日')}
-            <span className="ml-2 text-sm font-normal text-slate-400">
+            <span className="ml-2 text-[11px] font-normal text-[#86868b]">
               {selectedDate.format('dddd')}
             </span>
-          </Typography.Title>
-          <Typography.Text type="secondary" className="text-xs">
+          </div>
+          <div className="mt-1 text-[11px] font-normal text-[#86868b]">
             {tasks.length === 0
               ? '暂无任务'
               : `${pendingCount} 个待完成 / 共 ${tasks.length} 个`}
-          </Typography.Text>
+          </div>
         </div>
-        <Button type="primary" size="small" icon={<PlusOutlined />} onClick={onAdd}>
+        <Button
+          size="small"
+          className="calendar-apple-btn shrink-0"
+          icon={<PlusOutlined />}
+          onClick={onAdd}
+        >
           添加任务
         </Button>
       </div>
 
-      <div className="flex-1 overflow-auto p-3">
+      <div className="min-h-0 flex-1 overflow-auto px-3 pb-3">
         {holidays.length > 0 ? (
-          <div className="mb-3 rounded-lg bg-rose-50 px-3 py-2">
-            <div className="mb-1 text-xs text-rose-400">
+          <div className="mb-2 rounded-lg bg-[var(--fill)] px-3 py-[10px]">
+            <div className="mb-1 text-[11px] font-medium text-[#86868b]">
               节日{activeCountryName ? ` · ${activeCountryName}` : ''}
             </div>
             <ul className="m-0 list-none space-y-1 p-0">
               {holidays.map((item) => (
                 <li key={item.id}>
                   <HolidayHoverTip holidays={[item]} countryCode={item.country}>
-                    <span className="cursor-default text-sm text-rose-700 hover:underline hover:decoration-rose-300">
+                    <span className="cursor-default text-[13px] font-medium text-[#1d1d1f]">
                       {item.name}
-                      <span className="ml-1 text-xs text-rose-400">
+                      <span className="ml-1.5 text-[11px] font-normal text-[#86868b]">
                         {getHolidayTypeLabel(item.type)}
                       </span>
                     </span>
@@ -106,11 +106,7 @@ export function CalendarDayPanel({
         ) : (
           <ul className="m-0 flex list-none flex-col gap-2 p-0">
             {tasks.map((task) => (
-              <li
-                key={task.id}
-                className="rounded-lg border border-slate-100 px-3 py-2.5 transition-shadow hover:shadow-sm"
-                style={{ backgroundColor: PRIORITY_BG[task.priority] }}
-              >
+              <li key={task.id} className="calendar-task-card rounded-lg px-3 py-[10px]">
                 <div className="flex items-start gap-2">
                   <Checkbox
                     checked={task.status === 'done'}
@@ -118,33 +114,38 @@ export function CalendarDayPanel({
                     onChange={() => onToggleStatus(task)}
                   />
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1.5">
                       <span
-                        className="inline-block h-2.5 w-2.5 shrink-0 rounded-full"
+                        className="inline-block h-2 w-2 shrink-0 rounded-full"
                         style={{ backgroundColor: PRIORITY_DOT[task.priority] }}
                         title={task.priority.toUpperCase()}
                         aria-label={task.priority.toUpperCase()}
                       />
                       <span
-                        className={`truncate text-sm font-medium text-slate-800 ${
-                          task.status === 'done' ? 'line-through opacity-60' : ''
+                        className={`truncate text-[13px] font-medium text-[#1d1d1f] ${
+                          task.status === 'done' ? 'text-[#86868b] line-through' : ''
                         }`}
                       >
                         {task.title}
                       </span>
                     </div>
-                    <div className="mt-1 text-xs text-slate-500">
+                    <div className="mt-1 pl-[14px] text-[11px] font-normal leading-4 text-[#86868b]">
                       截止 {dayjs(task.dueAt).format('HH:mm')}
                       {task.status === 'pending' ? (
                         <TaskCountdown dueAt={task.dueAt} nowMs={nowMs} />
                       ) : null}
-                      {task.remark ? ` · ${task.remark}` : ''}
                     </div>
+                    {task.remark ? (
+                      <div className="mt-0.5 pl-[14px] text-[11px] font-normal leading-4 text-[#86868b]">
+                        {task.remark}
+                      </div>
+                    ) : null}
                   </div>
                   <div className="flex shrink-0 items-center">
                     <Button
                       type="text"
                       size="small"
+                      className="calendar-icon-btn"
                       icon={<EditOutlined />}
                       onClick={() => onEdit(task)}
                     />
@@ -152,6 +153,7 @@ export function CalendarDayPanel({
                       type="text"
                       danger
                       size="small"
+                      className="calendar-icon-btn"
                       icon={<DeleteOutlined />}
                       onClick={() => confirmDelete(task)}
                     />

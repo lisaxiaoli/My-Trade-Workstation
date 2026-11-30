@@ -10,6 +10,7 @@ import { NotebookModule } from './modules/notebook/notebook.module';
 import { NotebookFolderModule } from './modules/notebook-folder/notebook-folder.module';
 import { TradeNewsModule } from './modules/trade-news/trade-news.module';
 import { PromptTemplateModule } from './modules/prompt-template/prompt-template.module';
+import { FobLocalCostModule } from './modules/fob-calculator/fob-calculator.module';
 
 @Module({
   imports: [
@@ -27,6 +28,7 @@ import { PromptTemplateModule } from './modules/prompt-template/prompt-template.
     NotebookFolderModule,
     TradeNewsModule,
     PromptTemplateModule,
+    FobLocalCostModule,
   ],
 })
 export class AppModule {}

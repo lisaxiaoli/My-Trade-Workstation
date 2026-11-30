@@ -9,6 +9,7 @@ import {
   extractPlainTextFromTiptap,
   normalizeTiptapContent,
 } from '../../common/utils/tiptap-plain-text';
+import { extractNotebookHeadings } from './notebook-heading.util';
 
 /**
  * 根据正文 notebookLink 节点重建某笔记的出站边（跳过自链与无效 id）
@@ -115,7 +116,7 @@ export async function resolveNotebookContentLinks(
     ids.length > 0
       ? await tx.notebook.findMany({
           where: { id: { in: ids } },
-          select: { id: true, title: true },
+          select: { id: true, title: true, content: true },
         })
       : [];
   const liveByTitle =
@@ -135,13 +136,23 @@ export async function resolveNotebookContentLinks(
   }
 
   const titleToId = new Map<string, string>();
+  const headingTitlesByNotebookId = new Map<string, Map<string, string>>();
   for (const row of [...liveById, ...liveByTitle]) {
     titleToId.set(row.title.trim().toLowerCase(), row.id);
+  }
+  for (const row of liveById) {
+    headingTitlesByNotebookId.set(
+      row.id,
+      new Map(
+        extractNotebookHeadings(row.content).map((heading) => [heading.id, heading.title]),
+      ),
+    );
   }
 
   const { content: resolved } = resolveNotebookLinkNodes(
     content,
     liveTitles,
+    headingTitlesByNotebookId,
     titleToId,
   );
   return resolved;

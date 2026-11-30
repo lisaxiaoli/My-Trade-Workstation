@@ -51,7 +51,7 @@ export function formatTaskCountdown(remainingMs: number): CountdownView {
 }
 
 export const COUNTDOWN_TONE_CLASS: Record<CountdownTone, string> = {
-  muted: 'text-slate-400',
-  warn: 'text-orange-500',
-  urgent: 'text-red-500',
+  muted: 'text-[#86868b]',
+  warn: 'text-[#ff9f0a]',
+  urgent: 'text-[#ff3b30]',
 };

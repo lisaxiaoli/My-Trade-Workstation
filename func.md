@@ -74,7 +74,7 @@
 - 标签删除：若仍被模板引用则拒绝  
 
 ### 自动识别规则（前端兜底）
-优先级：已有 `{{key}}` → `「」`/`『』`/`【】` → `"..."`/`'...'` → `[...]`（2–80 字，排除纯数字）
+优先级：已有 `{{key}}` → 身份角色（“你是一个/一名/一位…”、“请扮演…”、“角色设定：…”统一为 `{{role}}`，名称“身份角色”）→ `「」`/`『』`/`【】` → `"..."`/`'...'` → `[...]`（2–80 字，排除纯数字）
 
 ### 后端文件
 - `src/modules/prompt-template/prompt-template.module.ts`
@@ -99,7 +99,7 @@
 2. 分类筛选区独立卡片：Tabs 彩色圆点；右侧「新建分类 / 分类管理」与筛选条留白分隔；选中某分类时可「编辑当前分类」
 3. 「分类管理」弹窗列出全部分类，逐条编辑名称/马卡龙色或删除
 4. 新建：上传截图 → 豆包自动填表 → 选分类保存；也可粘贴后 AI/规则模板化
-5. 使用：填变量预览并复制；卡片展示分类色点与马卡龙标签
+5. 使用：模板中的 `{{key}}` 显示为中文变量胶囊，点击聚焦对应输入框；变量默认留空、示例仅作 placeholder，可一键填入示例/清空；点击「套用变量」生成可继续编辑的最终提示词，变量变更后提示重新套用，复制时提示未填变量；卡片展示分类色点与马卡龙标签
 
 ---
 
@@ -305,7 +305,7 @@
 | 层级 | 路径 | 说明 |
 |------|------|------|
 | 路由/菜单 | `/calendar`，菜单名「日程」 | `App.tsx` / `MainLayout.tsx` |
-| 页面 | `src/pages/CalendarPage.tsx` | 月历 + 当日面板 + 任务表单 |
+| 页面 | `src/pages/CalendarPage.tsx` | 三栏：优先级筛选 + 月历 + 当日面板 |
 | 业务组件 | `CalendarMonthView` / `CalendarDayPanel` / `CalendarTaskFormModal` | 月历格点、侧栏、新建编辑弹窗 |
 | Hook | `src/hooks/use-calendar-task.ts` | 按月加载、选日、CRUD、勾选完成 |
 | Service | `src/services/calendar-task.ts` | list / create / update / remove |
@@ -315,7 +315,7 @@
 
 ### 页面交互
 1. 月历视图展示当月任务（格子内默认最多露出 4 条，超出可滚轮查看，滚动条仅悬停时显示，按 P0–P3 着色）
-2. 月历下方同排：左侧优先级筛选（本月计数），右侧当日任务面板
+2. 三栏布局：左侧优先级筛选（本月计数，可收纳为图标轨），中间月历，右侧当日任务面板
 3. 任务按 P0→P3 排序，同优先级按截止时间升序
 4. 点击某一天 → 侧栏任务列表；优先级以彩色圆点展示（不显示中文级别名）
 5. 「添加/编辑任务」：标题、截止时间、优先级彩色并列选项、备注；挂靠日随截止时间日期同步，保存后跳转到对应日期
@@ -471,6 +471,7 @@
 |------|------|------|
 | GET | `/api/notebooks` | 分页列表（不含 content；plainText 截断约 200 字） |
 | GET | `/api/notebooks/:id` | 详情（含完整 content + tags + folder） |
+| GET | `/api/notebooks/:id/headings` | 返回该笔记可链接的标题目录（含稳定锚点 id） |
 | GET | `/api/notebooks/:id/backlinks` | 反向链接列表（链到本文的笔记） |
 | GET | `/api/notebooks/graph` | 双向链接图谱（nodes + edges） |
 | POST | `/api/notebooks/ensure-by-title` | 按标题查找或创建笔记（一键建链） |
@@ -501,8 +502,9 @@
 - `title`（必填）、`folderId?`（可空）
 - 若已存在同标题笔记则直接返回；否则创建空正文笔记
 
-正文 `notebookLink` 节点 attrs：`notebookId` / `title` / `broken` / `pending`。  
+正文 `notebookLink` 节点 attrs：`notebookId` / `title` / `headingId?` / `headingTitle?` / `broken` / `brokenHeading?` / `pending`。  
 - 打开详情时按存活笔记校正标题；目标不存在则 `broken=true`  
+- 若链接到标题，则按 `headingId` 校正 `headingTitle`；目标标题不存在则 `brokenHeading=true`
 - `pending=true` 或无 `notebookId`：未创建链接；打开时若标题已存在则自动绑定  
 - 目标笔记改名时，同步更新所有引用方正文中的 `title`
 
@@ -604,7 +606,7 @@
 | 业务组件 | `Notebook*` / `NotebookBacklinks` / `NotebookLinkSuggestionList` / `NotebookGraphCanvas` / `NotebookFolderFormModal` / `NotebookExcelImportModal` | 双向链接 + 图谱 + 分类选色 + Excel 导入 |
 | Hook | `use-notebook.ts` / `use-notebook-list.ts` / `use-notebook-backlinks.ts` / `use-notebook-editor-prefs.ts` | 含全局正文字号 localStorage |
 | Service | `notebook.ts`（含 `getGraph` / `ensureByTitle` / `aiStructure`）等 | |
-| 工具 | `notebook-link-extension.ts` / `notebook-excel.ts` / `notebook-markdown.ts` / `notebook-plain-structure.ts` / `notebook-callout-extension.ts` / `notebook-callout-markdown.ts` / `notebook-font-size-extension.ts` / `notebook-editor-font-size.ts` / `notebook-list-item-extension.ts` | 含列表项可嵌标题 |
+| 工具 | `notebook-link-extension.ts` / `notebook-excel.ts` / `notebook-markdown.ts` / `notebook-plain-structure.ts` / `notebook-clipboard.ts` / `notebook-callout-extension.ts` / `notebook-callout-markdown.ts` / `notebook-font-size-extension.ts` / `notebook-editor-font-size.ts` / `notebook-list-item-extension.ts` / `notebook-heading.ts` / `notebook-heading-fold-extension.ts` / `notebook-heading-copy-link-extension.ts` | 含列表项可嵌标题；待办 TaskList/TaskItem；标题稳定锚点；标题级深链接跳转；悬停复制标题链接；复制时下划线 → `<u>`；豆包等扁平 HTML 粘贴按纯文本恢复换行与序号列表 |
 | 类型 | `src/types/api.ts` | Notebook* / Graph* / Ensure* / NotebookAiStructureResult |
 
 ### 页面交互
@@ -613,13 +615,14 @@
 3. 右栏：所属分类（单选可清空）+ 多标签 + 置顶 + Tiptap
 4. 在某分类下「新建」时，新笔记默认归属当前分类（全部/未分类则不归属）
 5. 自动保存：停止编辑 2s 防抖；连续编辑满 30s 强制保存；切标签页立即保存；关闭页用 fetch keepalive（PUT）；无变更跳过请求；右上角显示 saving... / 已保存 HH:mm
-6. Tiptap：字体颜色、高亮、**字号**（选区 12–24px / 默认清除；**全局正文字号** 12–20px 存 localStorage）、H1–H9、**点击折叠多级标题**（仅折叠自身及子孙，兄弟互不影响）、**引用 blockquote**（工具栏切换；粘贴 `>` Markdown 自动转换）、粘贴/拖拽压缩上传图片；**粘贴 Markdown**（`#`/`##`/列表/引用/代码块等）自动转为对应标题与段落结构（H7–H9 支持）；**粘贴高亮块 Markdown**（`:::info`…`:::` 或 `> [!WARNING]` 等 GitHub Alerts）；**复制**选区时高亮块序列化为 `:::` 围栏；**粘贴结构化纯文本**（「一、」「第X章」、短标题+长段等）启发式升为标题/列表；工具栏**智能排版**（豆包，有选区排选区否则排全文，依赖 `ARK_*`，可对强调段输出 `:::variant`）；**高亮块 Callout**（5 种固定类型；块头可编辑标题、折叠/展开、左侧把手拖拽排序；工具栏亦可改标题/折叠；首段空行 Backspace 退出）；**表格**（插入空表可自定义行列；单元格右键可插入自定义行数/列数并删除；工具栏田字图标下拉选无框线/所有框线/外侧/粗匣/全表及单边框线；导入 Excel 静态值；横向滚动；Excel 上限 200×40）
+6. Tiptap：粗体/斜体/**下划线**/删除线/行内代码、字体颜色、高亮、**字号**（选区 12–24px / 默认清除；**全局正文字号** 12–20px 存 localStorage）、H1–H9、**点击折叠多级标题**（仅折叠自身及子孙，兄弟互不影响）、**引用 blockquote**（工具栏切换；粘贴 `>` Markdown 自动转换）、**待办框列表**（工具栏切换；勾选划掉；支持嵌套；输入 `- [ ]` / 粘贴 GFM 待办；复制为 `- [ ]`/`- [x]`）、**有序列表内标题回车**（同级 H2 等拆成新列表项，后续序号自动 +1）、粘贴/拖拽压缩上传图片；**粘贴 Markdown**（`#`/`##`/列表/引用/代码块等）自动转为对应标题与段落结构（H7–H9 支持）；**粘贴高亮块 Markdown**（`:::info`…`:::` 或 `> [!WARNING]` 等 GitHub Alerts）；**复制**选区时高亮块序列化为 `:::` 围栏（下划线序列化为 `<u>`）；**粘贴结构化纯文本**（「一、」「第X章」、短标题+长段等）启发式升为标题/列表；**粘贴豆包等扁平 HTML**（缺 `p`/`br`、换行仅在文本节点或纯文本里）自动恢复段落与 `1.`/`1、` 有序列表；工具栏**智能排版**（豆包，有选区排选区否则排全文，依赖 `ARK_*`，可对强调段输出 `:::variant`）；**高亮块 Callout**（5 种固定类型；块头可编辑标题、折叠/展开、左侧把手拖拽排序；工具栏亦可改标题/折叠；首段空行 Backspace 退出）；**表格**（插入空表可自定义行列；单元格右键可插入自定义行数/列数并删除；工具栏田字图标下拉选无框线/所有框线/外侧/粗匣/全表及单边框线；导入 Excel 静态值；横向滚动；Excel 上限 200×40）
 7. 双向链接（期次 A）：输入 `[[` 或工具栏「笔记链接」搜索已有笔记插入；正文只显示笔记名（不显示 `[[`）；点击跳转；底部展示反向链接；保存时同步边表
 8. 双向链接（期次 B）：死链灰显删除线；改名同步引用标题；反链上下文高亮当前标题
 9. 双向链接（期次 C）：`[[新标题]]` 可选「创建」插入 pending 链接，点击一键建笔记；左上角「图谱」进入力导向视图
-10. 左栏笔记区可独立收起并记忆状态；列表分页每页 20 条，底部「加载更多」追加；筛选/搜索时重置为第 1 页
-11. 标签索引贴：新建/编辑可选 10 种**马卡龙色**；列表左侧显示彩色索引贴；每篇最多 4 个标签
-12. 图谱视觉：入度定节点大小；按**莫兰迪分类色**着色（未分类灰）；滚轮缩放 / 空白平移 / 拖节点固定；悬停标题+摘要；顶部分类图例
+10. 双向链接（期次 D）：支持“笔记 / 标题”深链接；选择某笔记后可继续选择其标题；点击时自动展开折叠并滚动到目标标题；若标题已不存在则仍打开原笔记并提示；**悬停标题可复制标题链接**（剪贴板为 `[[笔记#标题]]` 与链接节点；Ctrl+C 仍复制标题内容）
+11. 左栏笔记区可独立收起并记忆状态；列表分页每页 20 条，底部「加载更多」追加；筛选/搜索时重置为第 1 页
+12. 标签索引贴：新建/编辑可选 10 种**马卡龙色**；列表左侧显示彩色索引贴；每篇最多 4 个标签
+13. 图谱视觉：入度定节点大小；按**莫兰迪分类色**着色（未分类灰）；滚轮缩放 / 空白平移 / 拖节点固定；悬停标题+摘要；顶部分类图例
 
 ### 实现进度
 1. ✅ Prisma 模型（`notebooks` / `notebook_tags`）
@@ -635,13 +638,83 @@
 11. ✅ 标签马卡龙色索引贴 + 每笔记最多 4 标签
 12. ✅ 分类莫兰迪色（实心文件夹图标）+ 图谱入度/着色/缩放平移/悬停摘要
 13. ✅ 笔记内表格 + Excel 导入（静态值，轻量方案）
-14. ✅ 粘贴结构化：Markdown（一期）+ 纯文本启发式（二期）
+14. ✅ 粘贴结构化：Markdown（一期）+ 纯文本启发式（二期）+ 豆包扁平 HTML 换行/序号恢复
 15. ✅ 工具栏「智能排版」豆包兜底（`POST /notebooks/ai-structure`）
 16. ✅ 高亮块 Callout（5 类型 + 工具栏 + Backspace 退出）
 17. ✅ 高亮块二期：`:::variant` / GitHub `[!NOTE]` 粘贴 → Callout；复制 → `:::` 围栏；智能排版可输出高亮块
 18. ✅ 高亮块三期：自定义标题 + 折叠/展开 + 左侧拖拽把手；Markdown 支持 `:::warning 标题` / `:::warning collapsed`
 19. ✅ 字号：选区字号 mark + 全局正文字号（localStorage `notebook-editor-prefs`）
 20. ✅ 引用 blockquote（工具栏 + 左竖线样式；Markdown `>` 粘贴）
+21. ✅ 下划线（工具栏切换；复制序列化为 `<u>`）
+22. ✅ 待办框列表（TaskList；工具栏 / `- [ ]` 输入 / GFM 粘贴；勾选划掉；可嵌套）
+23. ✅ 标题级深链接（笔记内标题稳定锚点 + 标题选择器 + 点击自动展开并滚动定位）
+24. ✅ 复制标题链接（悬停标题复制引用；粘贴为可跳转链接；Ctrl+C 仍复制标题内容）
+25. ✅ 有序列表内同级标题回车：拆成新列表项，后续序号自动 +1
+
+---
+
+## 表格小助手 Table Assistant
+
+> 报价单、规格表常用小工具。同一页用 Tabs：「常用单位换算」纯前端；「FOB（USD）计算器」本地即时计算，只有费用搜索走后端。
+
+### 前端
+| 层级 | 路径 | 说明 |
+|------|------|------|
+| 路由/菜单 | `/table-assistant`，菜单名「表格小助手」 | `App.tsx` / `MainLayout.tsx` |
+| 页面 | `src/pages/TableAssistantPage.tsx` | Tabs：FOB 计算器、常用单位换算 |
+| 业务组件 | `UnitConvertCard` | 双向输入、复制数值/整句、清空 |
+| 业务组件 | `FobCalculatorPanel` / `FobRouteForm` / `FobSkuTable` / `FobChargePanel` / `FobResultPanel` | 路线、SKU、费用、结果 |
+| Hook | `src/hooks/use-unit-pair.ts` | 一侧输入、另一侧即时换算 |
+| Hook | `src/hooks/use-fob-calculator.ts` | 草稿、重算、搜索、导入 |
+| 工具 | `src/lib/unit-convert.ts` | 换算系数、解析与展示格式 |
+| 工具 | `src/lib/fob-calc.ts`、`fob-calc-math.ts`、`fob-draft.ts`、`fob-excel.ts` | 计算、本地草稿、Excel 导入导出 |
+| Service | `src/services/fob-calculator.ts` | `POST /fob-local-costs/search` |
+| 类型 | `src/types/api.ts` | `FobCharge` / `FobLocalCostSearchResult` |
+
+### FOB（USD）计算器
+推荐操作：填工厂城市、地址、起运港 → 选柜型并填汇率、柜容 → 手填或导入 SKU →「AI搜索FOB Local费用」→ 核对或修改费用 → 自动得到总 CBM、柜数、FOB Local/PCS、FOB Price → 导出报价表。
+
+计算要点：
+- 单箱 CBM = 长 × 宽 × 高 / 1,000,000；尺寸不全时才用供应商单箱 CBM
+- 箱数向上取整；每件费用用实装件数（箱数 × 每箱装量）
+- 工厂 USD = 人民币单价 / 汇率。价格类型（EXW / 含税出厂价）只作标注，不自动加税或扣税
+- 每件费用直接加到每件；其余费用按各 SKU 体积占比分摊
+- 单箱毛重才参与按千克计费和超重检查，净重不代替毛重
+- 20GP / 40GP / 40HQ 默认参考柜容 28 / 58 / 68 CBM，限重可改
+- 草稿存在浏览器 `localStorage`（`table-assistant-fob-draft-v1`）
+
+AI 搜索：
+- 只收起运地本地费用（拖车、THC、文件、报关、VGM、港杂、封条），不含海运费
+- 没有网页来源，或金额对不上来源时，不填该费用
+- 结果一律标为估算，用户可改金额、计费方式、是否计入，或改成已确认
+- 环境变量：`ARK_SEARCH_MODEL`（空则用 `ARK_MODEL`）、`ARK_WEB_SEARCH_SOURCE`（`plugin` 或 `doubao`）
+- 需在方舟开通联网内容插件或豆包搜索，且模型支持 `web_search`
+
+### 接口
+| 方法 | 路径 | 说明 |
+|------|------|------|
+| POST | `/api/fob-local-costs/search` | body：`country`、`province`、`city`、`address`、`port`、`containerType`（20GP/40GP/40HQ） |
+
+### 后端文件
+- `src/modules/fob-calculator/`（controller / service / parser / util / dto）
+- 联网调用复用 `src/common/utils/ark-responses.ts`
+
+### 常用单位换算
+| 类别 | 单位 | 系数（精确值） |
+|------|------|----------------|
+| 长度 | cm ↔ inch | 1 inch = 2.54 cm |
+| 重量 | kg ↔ lb | 1 lb = 0.45359237 kg |
+| 面积 | m² ↔ ft² | 1 ft² = 0.09290304 m² |
+
+### 单位换算交互
+1. 左右两侧均可输入，另一侧即时换算；支持粘贴带千分位逗号的数字
+2. 每侧「复制」复制当前数值；点击下方整句（如 `100 cm = 39.3701 inch`）复制完整换算结果
+3. 「清空」重置该换算卡片
+
+### 实现进度
+1. ✅ 菜单与页面骨架（Tabs，便于后续加功能）
+2. ✅ 常用单位换算：cm/inch、kg/lb、m²/ft²
+3. ✅ FOB（USD）计算器：SKU 导入、联网费用搜索、体积分摊、报价导出
 
 ---
 
@@ -718,10 +791,10 @@
 | 类型 | `types/api.ts` | TradeNews* |
 
 ### 页面交互
-1. 主题 / 来源 Select + 关键词搜索
+1. 主题 / 来源 Select + 时间筛选（全部 / 近7天 / 近30天 / 近90天 / 自定义 RangePicker）+ 关键词搜索；时间按 `publishedAt`，结束日含当天
 2. 列表展示标题（外链）、主题/来源标签、摘要两行、发布时间
 3. 「立即同步」写入 SyncLog 并 Toast 新增条数；单源失败为 partial
-4. 空列表引导手动同步
+4. 空列表：无筛选时引导手动同步；有时间筛选时提示「该时间范围内暂无资讯」
 
 ### 去重策略
 1. URL 规范化后 SHA256 唯一约束

@@ -11,6 +11,7 @@ import { TradeNewsPage } from '@/pages/TradeNewsPage';
 import { NotebookPage } from '@/pages/NotebookPage';
 import { NotebookGraphPage } from '@/pages/NotebookGraphPage';
 import { PromptTemplatePage } from '@/pages/PromptTemplatePage';
+import { TableAssistantPage } from '@/pages/TableAssistantPage';
 
 export default function App(): ReactElement {
   return (
@@ -27,6 +28,7 @@ export default function App(): ReactElement {
           <Route path="calendar/holidays" element={<HolidayManagePage />} />
           <Route path="notebooks" element={<NotebookPage />} />
           <Route path="notebooks/graph" element={<NotebookGraphPage />} />
+          <Route path="table-assistant" element={<TableAssistantPage />} />
           <Route path="todos" element={<TodoPage />} />
           <Route path="trade-news" element={<TradeNewsPage />} />
           <Route path="news" element={<Navigate to="/trade-news" replace />} />

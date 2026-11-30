@@ -6,6 +6,7 @@ import type {
   NotebookBacklinkListResult,
   NotebookDetail,
   NotebookGraphResult,
+  NotebookHeadingListResult,
   NotebookListResult,
   NotebookQuery,
   UpdateNotebookDto,
@@ -31,6 +32,12 @@ export const notebookApi = {
   getGraph(): Promise<NotebookGraphResult> {
     return apiClient
       .get<NotebookGraphResult>('/notebooks/graph')
+      .then((res) => res.data);
+  },
+
+  getHeadings(id: string): Promise<NotebookHeadingListResult> {
+    return apiClient
+      .get<NotebookHeadingListResult>(`/notebooks/${id}/headings`)
       .then((res) => res.data);
   },
 
